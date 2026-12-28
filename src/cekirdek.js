@@ -97,3 +97,11 @@ export function diz(ogeler, X, Y, dpi = 150, en = 8) {
   }
   return ogeler;
 }
+
+// Acik sahnedeki haritalardan .uvtt ile ayni en-boy oranindaki
+export const haritaSec = (L, u) => { const w = u.resolution.map_size, o = w.x / w.y; return L.find(x => Math.abs(x.image.width / x.image.height / o - 1) < .01) || null; };
+export const haritaOgesi = (s, ad, kisi) => ({ id: kimlik(), type: 'IMAGE', name: ad, image: s.image, grid: s.grid, text: s.text, textItemType: s.textItemType, createdUserId: kisi, zIndex: Date.now(), lastModified: new Date().toISOString(), lastModifiedUserId: kisi, locked: true, visible: true, metadata: {}, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 }, layer: 'MAP' });
+// Resmin sol ustu 0,0, bir karesi bir sahne karesi olur: duvarlar tam oturur
+export function oturt(x, u) { x.grid = { offset: { x: 0, y: 0 }, dpi: x.image.width / u.resolution.map_size.x }; x.position = { x: 0, y: 0 }; x.rotation = 0; x.scale = { x: 1, y: 1 }; x.locked = true; }
+// Ogeleri tek mesaja sigacak gruplara boler
+export function parcala(L, adet = 10, bayt = 30000) { const C = []; let p = [], n = 0; for (const o of L) { const k = JSON.stringify(o).length; if (p.length && (p.length >= adet || n + k > bayt)) { C.push(p); p = []; n = 0; } p.push(o); n += k; } if (p.length) C.push(p); return C; }

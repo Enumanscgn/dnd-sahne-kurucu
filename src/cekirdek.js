@@ -49,7 +49,7 @@ export function oge(t, o, ad, konum, kisi) {
 }
 // liste -> {ogeler, eksik, ozet}. yer(o,i): o turunden i. siradaki kare (hucre)
 export function hazirla(liste, kut, kisi, yer, dpi = 150) {
-  const ogeler = [], eksik = [], ozet = [], say = { oyuncu: 0, dost: 0, dusman: 0 }, adlar = {};
+  const ogeler = [], serbest = [], eksik = [], ozet = [], say = { oyuncu: 0, dost: 0, dusman: 0 }, adlar = {};
   for (const h of liste) {
     const o = { adet: 1, tur: 'dusman', ...h }; let T = tokenBul(o.token, kut), yerine = ''; if (!T.length) { T = yakinBul(o.token, kut); if (T.length) yerine = o.token; } if (!T.length) { eksik.push(o.token); continue; }
     const bas = Math.floor(Math.random() * T.length); if (yerine) T = [T[bas]];
@@ -58,11 +58,11 @@ export function hazirla(liste, kut, kisi, yer, dpi = 150) {
     for (let i = 0; i < o.adet; i++) {
       adlar[kok] = (adlar[kok] || 0) + 1; const ad = o.ad && o.adet === 1 ? o.ad : `${kok} ${adlar[kok]}`;
       const p = o.x != null && o.y != null ? { x: o.x + (i % 3), y: o.y + Math.floor(i / 3) } : yer(o.tur, say[o.tur]++);
-      ogeler.push(oge(T[(bas + i) % T.length], o, ad, { x: (p.x + .5) * dpi, y: (p.y + .5) * dpi }, kisi));
+      const yeni = oge(T[(bas + i) % T.length], o, ad, { x: (p.x + .5) * dpi, y: (p.y + .5) * dpi }, kisi); ogeler.push(yeni); if (o.x == null || o.y == null) serbest.push(yeni);
     }
     ozet.push(`${o.adet} ${kok}${o.can ? ` (can ${o.can}, AC ${o.ac || 10})` : ' (can yok)'}${yerine ? `, "${yerine}" yok, yerine ${govde(T[0].name)}` : ''}`);
   }
-  return { ogeler, eksik, ozet };
+  return { ogeler, serbest, eksik, ozet };
 }
 function cizgi(P, ad, renk, ek, kisi, dpi) {
   const z = new Date().toISOString();
@@ -83,3 +83,17 @@ export function canDegis(m, n) {
   m[K('currentHP')] = can; m[K('tempHP')] = gec; return { can, max, gec, dustu: c.can > 0 && can === 0 };
 }
 export function canVer(m, id, ad, max) { const ac = m[K('armorClass')] || 10; Object.assign(m, { [CLASH + '/clash']: true, [K('id')]: m[K('id')] || id, [K('initiative')]: m[K('initiative')] || 1, [K('currentHP')]: max, [K('maxHP')]: max, [K('tempHP')]: 0, [K('armorClass')]: ac, [K('unitName')]: m[K('unitName')] || ad, [K('isMonster')]: m[K('isMonster')] ?? false }); }
+// Hepsini (X,Y) karesinden baslayan tek blokta dizer: oyuncu, dost, dusman; her grup yeni satirda, buyuk tokene gore yer ayirir
+export function diz(ogeler, X, Y, dpi = 150, en = 8) {
+  let y = Y;
+  for (const g of ['oyuncu', 'dost', 'dusman']) {
+    let x = X, boy = 0;
+    for (const o of ogeler.filter(q => (q.metadata[BIZ + '/tur'] || 'oyuncu') === g)) {
+      const b = Math.max(1, Math.round(Math.max((o.image.width || 0) * o.scale.x, (o.image.height || 0) * o.scale.y) / (o.grid.dpi || dpi)));
+      if (x > X && x + b > X + en) { x = X; y += boy; boy = 0; }
+      o.position = { x: (x + b / 2) * dpi, y: (y + b / 2) * dpi }; x += b; boy = Math.max(boy, b);
+    }
+    if (boy) y += boy + 1;
+  }
+  return ogeler;
+}

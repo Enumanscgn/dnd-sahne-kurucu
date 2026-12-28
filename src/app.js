@@ -1,5 +1,5 @@
 import OBR, { buildSceneUpload, buildImageUpload } from '@owlbear-rodeo/sdk';
-import { BIZ, SMOKE, satirOku, hazirla, duvarlar, tokenBul } from './cekirdek.js';
+import { BIZ, SMOKE, satirOku, hazirla, duvarlar, tokenBul, diz } from './cekirdek.js';
 const $ = i => document.getElementById(i), DPI = 150;
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch { return y; } };
 let kut = oku('kut', []), ekip = oku('ekip', []), harita = null;
@@ -8,7 +8,7 @@ const bildir = (m, t = 'SUCCESS') => OBR.notification.show(m, t);
 const sayac = () => { $('ks').textContent = kut.length ? `${kut.length} token tanıyorum` : 'Henüz token tanıtmadın'; $('es').textContent = ekip.length ? ekip.map(x => x.name).join(', ') : 'Ekip kayıtlı değil'; $('eekle').disabled = !ekip.length; };
 const yaz = (el, r) => { el.replaceChildren(...[...r.ozet.map(x => ['+ ' + x, '']), ...r.eksik.map(x => [`Bulamadım: ${x}`, 'yok'])].map(([m, c]) => { const d = document.createElement('div'); d.textContent = m; d.className = c; return d; })); };
 const listeOku = m => m.split(/\n|,(?=\s*\d|\s*[a-zçğıöşü])/i).map(satirOku).filter(Boolean);
-const kenar = (w, h) => (t, i) => t === 'dusman' ? { x: w + 1 + Math.floor(i / Math.max(h, 1)) * 2, y: i % Math.max(h, 1) } : { x: (t === 'oyuncu' ? -2 : -4), y: i };
+const sifir = () => ({ x: 0, y: 0 });
 async function guvenli(b, f) { b.disabled = true; try { await f(); } catch (e) { bildir('Olmadı: ' + (e?.message || e?.error?.message || e), 'ERROR'); console.error(e); } finally { b.disabled = false; sayac(); } }
 async function ekle(ogeler) { for (let i = 0; i < ogeler.length; i += 10) await OBR.scene.items.addItems(ogeler.slice(i, i + 10)); }
 function ekipOgeleri(yer, dpi) { return ekip.map((x, i) => { const p = yer('oyuncu', i); return { ...structuredClone(x), id: crypto.randomUUID(), position: { x: (p.x + .5) * dpi, y: (p.y + .5) * dpi }, attachedTo: undefined }; }).map(x => { for (const k of Object.keys(x.metadata)) if (k.endsWith('/clash_id')) x.metadata[k] = x.id; return x; }); }
@@ -21,8 +21,8 @@ async function haritaAc(f) {
   $('hk').hidden = false;
 }
 async function kur() {
-  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, y = kenar(w.x, w.y), r = hazirla(listeOku($('hl').value), kut, ben, y, DPI);
-  const E = $('he').checked ? ekipOgeleri(y, DPI) : []; yaz($('ho'), r);
+  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, r = hazirla(listeOku($('hl').value), kut, ben, sifir, DPI);
+  const E = $('he').checked ? ekipOgeleri(sifir, DPI) : []; diz([...E, ...r.serbest], w.x + 2, 0, DPI); yaz($('ho'), r);
   const s = buildSceneUpload().name(ad).gridScale('5ft').fogFilled(u.dnd_sis !== false).baseMap(buildImageUpload(resim).dpi(u.resolution.pixels_per_grid).name(ad).build()).items([...duvarlar(u, ben, DPI), ...E, ...r.ogeler]).build();
   await OBR.assets.uploadScenes([s]); bildir(`${ad}: sahne hazır${r.eksik.length ? `, ${r.eksik.length} token bulunamadı` : ''}`, r.eksik.length ? 'WARNING' : 'SUCCESS');
 }

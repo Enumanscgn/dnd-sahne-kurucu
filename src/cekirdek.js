@@ -1,7 +1,7 @@
 // Owlbear'dan bagimsiz kisim: listeyi okuma, token ve canavar eslestirme, oge uretme
 import CANAVAR from './canavar.json';
 export const SMOKE = 'com.battle-system.smoke', CLASH = 'com.battle-system.clash', BIZ = 'io.github.enumanscgn.sahne';
-const TR = { iskelet: 'skeleton', zombi: 'zombie', kurt: 'wolf', haydut: 'bandit', muhafiz: 'guard', nobetci: 'guard', orumcek: 'spider', sican: 'rat', fare: 'rat', ayi: 'bear', ejderha: 'dragon', ork: 'orc', hayalet: 'ghost', vampir: 'vampire', kurtadam: 'werewolf', koylu: 'commoner', dev: 'giant', buyucu: 'mage', rahip: 'priest', sovalye: 'knight', yilan: 'snake', kedi: 'cat', kopek: 'dog', at: 'horse', soylu: 'noble', casus: 'spy', tarikatci: 'cultist', trol: 'troll', yarasa: 'bat', domuz: 'boar' };
+const TR = { iskelet: 'skeleton', zombi: 'zombie', kurt: 'wolf', haydut: 'bandit', muhafiz: 'guard', nobetci: 'guard', orumcek: 'spider', sican: 'rat', fare: 'rat', ayi: 'bear', ejderha: 'dragon', ork: 'orc', hayalet: 'ghost', vampir: 'vampire', kurtadam: 'werewolf', koylu: 'human commoner', dev: 'giant', buyucu: 'mage', rahip: 'priest', sovalye: 'knight', yilan: 'snake', kedi: 'cat', kopek: 'dog', at: 'riding horse', soylu: 'noble', casus: 'spy', tarikatci: 'cultist', trol: 'troll', yarasa: 'bat', domuz: 'boar' };
 export const sade = s => (s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const cevir = s => sade(s).split(' ').map(k => TR[k] || k).join(' ');
 const TUR = { oyuncu: 'oyuncu', kahraman: 'oyuncu', dost: 'dost', npc: 'dost', dusman: 'dusman' };
@@ -14,7 +14,7 @@ export function satirOku(l) {
   let [sol, stat] = r.split('|').map(x => x.trim()); const e = sol.indexOf('='); if (e > 0) { o.ad = sol.slice(0, e).trim(); sol = sol.slice(e + 1).trim(); }
   o.token = sol; if (stat) o.stat = stat; return o.token ? o : null;
 }
-const KELIME = s => ' ' + s + ' ', govde = n => n.split(' - ').pop(), OZEL = ['giant', 'dire', 'winter', 'swarm', 'mount', 'dragon', 'huge', 'warhorse', 'vampire', 'zombie', 'skeleton', 'tarrasque', 'titan', 'ancient', 'adult', 'young', 'bloater', 'pile', 'crawling', 'plague', 'ogre', 'minotaur'];
+const KELIME = s => ' ' + s + ' ', govde = n => n.split(' - ').pop(), OZEL = ['giant', 'dire', 'winter', 'swarm', 'mount', 'dragon', 'huge', 'warhorse', 'vampire', 'zombie', 'skeleton', 'tarrasque', 'titan', 'ancient', 'adult', 'young', 'bloater', 'pile', 'crawling', 'plague', 'ogre', 'minotaur', 'severed', 'kobold'];
 const boyut = t => { const m = t.name.match(/\b(\d+)x(\d+)\b/i), g = t.image?.width && t.grid?.dpi ? Math.max(t.image.width, t.image.height) / t.grid.dpi : 1; return Math.max(m ? Math.max(+m[1], +m[2]) : 1, g > 2.6 ? Math.round(g) : 1); };
 const puan = (t, q) => { const n = sade(govde(t.name)), w = q.split(' '); return (n.startsWith(w[0]) ? 0 : 3) + (/\d/.test(q) ? 0 : Math.max(0, boyut(t) - 1) * 2) + OZEL.filter(k => KELIME(n).includes(KELIME(k)) && !w.includes(k)).length * 4; };
 const enIyi = (L, q) => { const p = L.map(t => puan(t, q)), m = Math.min(...p); return L.filter((_, i) => p[i] === m); };

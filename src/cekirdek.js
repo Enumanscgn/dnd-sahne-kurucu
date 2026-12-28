@@ -74,3 +74,12 @@ export function duvarlar(u, kisi, dpi = 150) {
     ...(u.portals || []).map(p => cizgi(p.bounds, 'Door', '#4de600', { [SMOKE + '/isDoor']: true, ...(p.closed ? {} : { [SMOKE + '/doorOpen']: true, [SMOKE + '/disabled']: true }) }, kisi, dpi)),
     ...(u.dnd_pencere || []).map(b => cizgi(b, 'Window', '#ADD8E6', { [SMOKE + '/isWindow']: true }, kisi, dpi))];
 }
+const K = k => `${CLASH}/clash_${k}`, sayi = v => Number(v) || 0;
+export const canOku = m => sayi(m[K('maxHP')]) > 0 ? { can: sayi(m[K('currentHP')]), max: sayi(m[K('maxHP')]), gec: sayi(m[K('tempHP')]) } : null;
+// n < 0 hasar, n > 0 iyilesme. Gecici can once gider.
+export function canDegis(m, n) {
+  const c = canOku(m); if (!c) return null; let { can, max, gec } = c;
+  if (n < 0) { const e = Math.min(gec, -n); gec -= e; can = Math.max(0, can + n + e); } else can = Math.max(can, Math.min(max, can + n));
+  m[K('currentHP')] = can; m[K('tempHP')] = gec; return { can, max, gec, dustu: c.can > 0 && can === 0 };
+}
+export function canVer(m, id, ad, max) { const ac = m[K('armorClass')] || 10; Object.assign(m, { [CLASH + '/clash']: true, [K('id')]: m[K('id')] || id, [K('initiative')]: m[K('initiative')] || 1, [K('currentHP')]: max, [K('maxHP')]: max, [K('tempHP')]: 0, [K('armorClass')]: ac, [K('unitName')]: m[K('unitName')] || ad, [K('isMonster')]: m[K('isMonster')] ?? false }); }

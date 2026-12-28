@@ -1,1 +1,1 @@
-{"name":"dnd-sahne-kurucu","private":true,"scripts":{"build":"esbuild src/app.js --bundle --minify --format=esm --outfile=docs/app.js --loader:.json=json"},"dependencies":{"@owlbear-rodeo/sdk":"3.1.0"},"devDependencies":{"esbuild":"0.28.2"}}
+{"name":"dnd-sahne-kurucu","private":true,"scripts":{"build":"./yayinla.sh"},"dependencies":{"@owlbear-rodeo/sdk":"3.1.0"},"devDependencies":{"esbuild":"0.28.2"}}

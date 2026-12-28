@@ -38,6 +38,7 @@ async function duvarGec(hazir) {
 }
 OBR.onReady(async () => {
   if (await OBR.player.getRole() !== 'GM') { document.body.textContent = 'Bu eklenti DM için.'; return; }
+  OBR.contextMenu.create({ id: BIZ + '/can', icons: [{ icon: '/dnd-sahne-kurucu/can.svg', label: 'Can', filter: { roles: ['GM'], every: [{ key: 'layer', value: 'CHARACTER' }] } }], embed: { url: '/dnd-sahne-kurucu/can.html?v=' + SURUM, height: 104 } });
   OBR.scene.onReadyChange(duvarGec); OBR.scene.isReady().then(duvarGec).catch(console.error);
   sayac(); $('hf').onchange = e => e.target.files[0] && guvenli($('kur'), () => haritaAc(e.target.files[0]));
   const al = $('birak'); al.ondragover = e => { e.preventDefault(); al.classList.add('ust'); }; al.ondragleave = () => al.classList.remove('ust'); al.ondrop = e => { e.preventDefault(); al.classList.remove('ust'); const f = e.dataTransfer.files[0]; if (f) guvenli($('kur'), () => haritaAc(f)); };

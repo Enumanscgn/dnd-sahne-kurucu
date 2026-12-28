@@ -1,0 +1,76 @@
+// Owlbear'dan bagimsiz kisim: listeyi okuma, token ve canavar eslestirme, oge uretme
+import CANAVAR from './canavar.json';
+export const SMOKE = 'com.battle-system.smoke', CLASH = 'com.battle-system.clash', BIZ = 'io.github.enumanscgn.sahne';
+const TR = { iskelet: 'skeleton', zombi: 'zombie', kurt: 'wolf', haydut: 'bandit', muhafiz: 'guard', nobetci: 'guard', orumcek: 'spider', sican: 'rat', fare: 'rat', ayi: 'bear', ejderha: 'dragon', ork: 'orc', hayalet: 'ghost', vampir: 'vampire', kurtadam: 'werewolf', koylu: 'commoner', dev: 'giant', buyucu: 'mage', rahip: 'priest', sovalye: 'knight', yilan: 'snake', kedi: 'cat', kopek: 'dog', at: 'horse', soylu: 'noble', casus: 'spy', tarikatci: 'cultist', trol: 'troll', yarasa: 'bat', domuz: 'boar' };
+export const sade = s => (s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const cevir = s => sade(s).split(' ').map(k => TR[k] || k).join(' ');
+const TUR = { oyuncu: 'oyuncu', kahraman: 'oyuncu', dost: 'dost', npc: 'dost', dusman: 'dusman' };
+// "3 zombi", "oyuncu Işıl = Elf Ranger Bow can=12 ac=14 gorus=60", "Kırık Diş = Goblin Fighter Sword | Goblin Boss"
+export function satirOku(l) {
+  let r = l.trim(); if (!r || r.startsWith('#')) return null; const o = { adet: 1, tur: 'dusman' };
+  r = r.replace(/(?:^|\s)(can|ac|gorus|görüş|boy|x|y)\s*=\s*([\d.]+)/gi, (_, k, v) => { o[sade(k)] = +v; return ' '; }).trim();
+  const t = r.match(/^([^\s:]+)\s*:?\s+/); if (t && TUR[sade(t[1])]) { o.tur = TUR[sade(t[1])]; r = r.slice(t[0].length); }
+  const n = r.match(/^(\d+)\s*(?:x|tane|adet)?\s+/i); if (n) { o.adet = Math.min(30, +n[1]); r = r.slice(n[0].length); }
+  let [sol, stat] = r.split('|').map(x => x.trim()); const e = sol.indexOf('='); if (e > 0) { o.ad = sol.slice(0, e).trim(); sol = sol.slice(e + 1).trim(); }
+  o.token = sol; if (stat) o.stat = stat; return o.token ? o : null;
+}
+const KELIME = s => ' ' + s + ' ', govde = n => n.split(' - ').pop(), OZEL = ['giant', 'dire', 'winter', 'swarm', 'mount', 'dragon', 'huge', 'warhorse', 'vampire', 'zombie', 'skeleton', 'undead', 'bloater', 'pile', 'crawling', 'plague'];
+const boyut = n => { const m = n.match(/\b(\d+)x(\d+)\b/i); return m ? Math.max(+m[1], +m[2]) : 1; };
+const puan = (t, q) => { const n = sade(govde(t.name)), w = q.split(' '); return (n.startsWith(w[0]) ? 0 : 3) + (/\d/.test(q) ? 0 : Math.max(0, boyut(t.name) - 1) * 2) + OZEL.filter(k => KELIME(n).includes(KELIME(k)) && !w.includes(k)).length * 4; };
+const enIyi = (L, q) => { const p = L.map(t => puan(t, q)), m = Math.min(...p); return L.filter((_, i) => p[i] === m); };
+export function tokenBul(ad, kut) {
+  const a = sade(ad), b = cevir(ad), tam = kut.filter(t => sade(t.name) === a || sade(govde(t.name)) === a); if (tam.length) return tam;
+  for (const q of new Set([b, a])) {
+    const w = q.split(' '), L = kut.filter(t => w.every(k => KELIME(sade(t.name)).includes(' ' + k + ' '))); if (L.length) return enIyi(L, q);
+    const M = kut.filter(t => w.every(k => k.length > 2 && sade(t.name).includes(k))); if (M.length) return enIyi(M, q);
+  }
+  return [];
+}
+// tam yoksa en cok kelimesi tutan
+export function yakinBul(ad, kut) {
+  const w = cevir(ad).split(' ').filter(k => k.length > 2); let m = 0, L = [];
+  for (const t of kut) { const n = KELIME(sade(t.name)), k = w.filter(x => n.includes(' ' + x + ' ')).length; if (k > m) { m = k; L = [t]; } else if (k && k === m) L.push(t); }
+  return L.length ? enIyi(L, w.join(' ')) : [];
+}
+export function statBul(ad) {
+  const q = cevir(ad), L = Object.keys(CANAVAR), n = L.map(x => [x, sade(x)]);
+  const h = n.find(([, s]) => s === q) || n.find(([, s]) => s === q + ' warrior') || n.find(([, s]) => s.startsWith(q + ' ')) || n.filter(([, s]) => KELIME(q).includes(KELIME(s))).sort((x, y) => y[1].length - x[1].length)[0]
+    || (q.split(' ').length > 1 ? n.find(([, s]) => s === q.split(' ')[0] + ' warrior') || n.find(([, s]) => s === q.split(' ')[0]) : null);
+  return h ? { ad: h[0], can: CANAVAR[h[0]][0], ac: CANAVAR[h[0]][1] } : null;
+}
+const kimlik = () => crypto.randomUUID();
+export function oge(t, o, ad, konum, kisi) {
+  const id = kimlik(), z = new Date().toISOString(), meta = { [BIZ + '/tur']: o.tur }, C = k => `${CLASH}/${k}`;
+  if (o.can) Object.assign(meta, { [C('clash')]: true, [C('clash_id')]: id, [C('clash_initiative')]: 1, [C('clash_currentHP')]: o.can, [C('clash_maxHP')]: o.can, [C('clash_tempHP')]: 0, [C('clash_armorClass')]: o.ac || 10, [C('clash_unitName')]: ad, [C('clash_isMonster')]: o.tur === 'dusman' });
+  if (o.tur === 'oyuncu' || o.gorus) Object.assign(meta, { [SMOKE + '/hasVision']: true, [SMOKE + '/visionRange']: String(o.gorus || 60) });
+  const b = o.boy || 1;
+  return { id, type: 'IMAGE', name: ad, image: t.image, grid: t.grid, text: { richText: [{ type: 'paragraph', children: [{ text: '' }] }], plainText: o.tur === 'dusman' ? '' : ad, type: 'PLAIN', style: { padding: 8, fontFamily: 'Roboto', fontSize: 24, fontWeight: 700, textAlign: 'CENTER', textAlignVertical: 'BOTTOM', fillColor: 'white', fillOpacity: 1, strokeColor: 'black', strokeOpacity: 1, strokeWidth: 4, lineHeight: 1.5, ...(t.text?.style || {}) }, width: 'AUTO', height: 'AUTO' }, textItemType: 'LABEL',
+    createdUserId: kisi, zIndex: Date.now(), lastModified: z, lastModifiedUserId: kisi, locked: false, visible: o.tur !== 'dusman', metadata: meta, position: konum, rotation: 0, scale: { x: (t.scale?.x || 1) * b, y: (t.scale?.y || 1) * b }, layer: 'CHARACTER' };
+}
+// liste -> {ogeler, eksik, ozet}. yer(o,i): o turunden i. siradaki kare (hucre)
+export function hazirla(liste, kut, kisi, yer, dpi = 150) {
+  const ogeler = [], eksik = [], ozet = [], say = { oyuncu: 0, dost: 0, dusman: 0 }, adlar = {};
+  for (const h of liste) {
+    const o = { adet: 1, tur: 'dusman', ...h }; let T = tokenBul(o.token, kut), yerine = ''; if (!T.length) { T = yakinBul(o.token, kut); if (T.length) yerine = o.token; } if (!T.length) { eksik.push(o.token); continue; }
+    const bas = Math.floor(Math.random() * T.length); if (yerine) T = [T[bas]];
+    let s = null; if (!o.can && o.tur !== 'oyuncu') { const t1 = statBul(govde(T[0].name).replace(/\b\d+x\d+\b/i, '')), t2 = statBul(o.token); s = (o.stat && statBul(o.stat)) || (t1 && t2 && sade(t1.ad).includes(sade(t2.ad)) ? t1 : t2 || t1); if (s) { o.can = s.can; o.ac = o.ac || s.ac; } }
+    const kok = o.ad || (o.tur === 'dusman' && s ? s.ad : o.token);
+    for (let i = 0; i < o.adet; i++) {
+      adlar[kok] = (adlar[kok] || 0) + 1; const ad = o.ad && o.adet === 1 ? o.ad : `${kok} ${adlar[kok]}`;
+      const p = o.x != null && o.y != null ? { x: o.x + (i % 3), y: o.y + Math.floor(i / 3) } : yer(o.tur, say[o.tur]++);
+      ogeler.push(oge(T[(bas + i) % T.length], o, ad, { x: (p.x + .5) * dpi, y: (p.y + .5) * dpi }, kisi));
+    }
+    ozet.push(`${o.adet} ${kok}${o.can ? ` (can ${o.can}, AC ${o.ac || 10})` : ' (can yok)'}${yerine ? `, "${yerine}" yok, yerine ${govde(T[0].name)}` : ''}`);
+  }
+  return { ogeler, eksik, ozet };
+}
+function cizgi(P, ad, renk, ek, kisi, dpi) {
+  const z = new Date().toISOString();
+  return { id: kimlik(), type: 'CURVE', name: `Vision Line (${ad})`, points: P.map(p => ({ x: p.x * dpi, y: p.y * dpi })), style: { fillColor: '#000000', fillOpacity: 0, strokeColor: renk, strokeOpacity: 1, strokeWidth: 8, strokeDash: [], tension: 0, closed: false },
+    createdUserId: kisi, zIndex: Date.now(), lastModified: z, lastModifiedUserId: kisi, locked: true, visible: false, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 }, layer: 'POINTER', metadata: { [SMOKE + '/isVisionLine']: true, [SMOKE + '/blocking']: true, [SMOKE + '/doubleSided']: true, ...ek } };
+}
+export function duvarlar(u, kisi, dpi = 150) {
+  return [...(u.line_of_sight || []).filter(l => l.length > 1).map(l => cizgi(l, 'Line', '#000000', {}, kisi, dpi)),
+    ...(u.portals || []).map(p => cizgi(p.bounds, 'Door', '#4de600', { [SMOKE + '/isDoor']: true, ...(p.closed ? {} : { [SMOKE + '/doorOpen']: true, [SMOKE + '/disabled']: true }) }, kisi, dpi)),
+    ...(u.dnd_pencere || []).map(b => cizgi(b, 'Window', '#ADD8E6', { [SMOKE + '/isWindow']: true }, kisi, dpi))];
+}

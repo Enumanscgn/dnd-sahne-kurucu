@@ -1,5 +1,5 @@
 import OBR, { buildSceneUpload, buildImageUpload } from '@owlbear-rodeo/sdk';
-import { BIZ, satirOku, hazirla, duvarlar, tokenBul } from './cekirdek.js';
+import { BIZ, SMOKE, satirOku, hazirla, duvarlar, tokenBul } from './cekirdek.js';
 const $ = i => document.getElementById(i), DPI = 150;
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch { return y; } };
 let kut = oku('kut', []), ekip = oku('ekip', []), harita = null;
@@ -31,14 +31,20 @@ async function sahneyeEkle(uret) {
   const dpi = await OBR.scene.grid.getDpi(), gw = await OBR.viewport.getWidth(), gh = await OBR.viewport.getHeight(), m = await OBR.viewport.inverseTransformPoint({ x: gw / 2, y: gh / 2 });
   const X = Math.round(m.x / dpi) - 3, Y = Math.round(m.y / dpi) - 2; let n = 0; return uret(() => ({ x: X + n % 6, y: Y + Math.floor(n++ / 6) }), dpi);
 }
+// Bizim kurdugumuz sahnede DM duvarlardan gecebilsin (oyuncular gecemez)
+async function duvarGec(hazir) {
+  if (!hazir) return; const k = SMOKE + '/passWallsGM'; if ((await OBR.scene.getMetadata())[k] !== undefined) return;
+  if ((await OBR.scene.items.getItems(x => Object.keys(x.metadata).some(m => m.startsWith(BIZ)))).length) await OBR.scene.setMetadata({ [k]: true });
+}
 OBR.onReady(async () => {
   if (await OBR.player.getRole() !== 'GM') { document.body.textContent = 'Bu eklenti DM için.'; return; }
+  OBR.scene.onReadyChange(duvarGec); OBR.scene.isReady().then(duvarGec).catch(console.error);
   sayac(); $('hf').onchange = e => e.target.files[0] && guvenli($('kur'), () => haritaAc(e.target.files[0]));
   const al = $('birak'); al.ondragover = e => { e.preventDefault(); al.classList.add('ust'); }; al.ondragleave = () => al.classList.remove('ust'); al.ondrop = e => { e.preventDefault(); al.classList.remove('ust'); const f = e.dataTransfer.files[0]; if (f) guvenli($('kur'), () => haritaAc(f)); };
   // Owlbear sayfasindan dosya alma (Claude tarayicidan yuklerken kullanir)
   addEventListener('message', e => { if (e.origin === 'https://www.owlbear.rodeo' && e.data?.sahneKurucu instanceof File) guvenli($('kur'), () => haritaAc(e.data.sahneKurucu)); });
   $('kur').onclick = e => guvenli(e.currentTarget, kur);
-  $('tekle').onclick = e => guvenli(e.currentTarget, async () => { const r = await sahneyeEkle((y, d) => hazirla(listeOku($('tl').value), kut, OBR.player.id, y, d)); yaz($('to'), r); await ekle(r.ogeler); if (r.ogeler.length) bildir(`${r.ogeler.length} token eklendi`); else bildir('Eklenecek token bulamadım', 'WARNING'); });
+  $('tekle').onclick = e => guvenli(e.currentTarget, async () => { const r = await sahneyeEkle((y, d) => hazirla(listeOku($('tl').value), kut, OBR.player.id, y, d)); yaz($('to'), r); await ekle(r.ogeler); await duvarGec(true); if (r.ogeler.length) bildir(`${r.ogeler.length} token eklendi`); else bildir('Eklenecek token bulamadım', 'WARNING'); });
   $('ekaydet').onclick = e => guvenli(e.currentTarget, async () => { const s = await OBR.player.getSelection(); if (!s?.length) throw new Error('Önce haritada oyuncu tokenlerini seç'); const L = (await OBR.scene.items.getItems(s)).filter(x => x.type === 'IMAGE' && x.layer === 'CHARACTER'); if (!L.length) throw new Error('Seçtiklerin karakter değil'); ekip = L; localStorage.setItem('ekip', JSON.stringify(ekip)); bildir(`Ekip kaydedildi: ${L.length} kişi`); });
   $('eekle').onclick = e => guvenli(e.currentTarget, async () => { const L = await sahneyeEkle((y, d) => ekipOgeleri(y, d)); await ekle(L); bildir('Ekip eklendi'); });
   $('tanit').onclick = e => guvenli(e.currentTarget, async () => { const L = await OBR.assets.downloadImages(true, undefined, 'CHARACTER'); if (!L.length) return; const m = new Map(kut.map(t => [t.name, t])); for (const x of L) m.set(x.name, { name: x.name, image: x.image, grid: x.grid, scale: x.scale }); kut = [...m.values()]; saklaKut(); bildir(`${L.length} token tanıtıldı, toplam ${kut.length}`); });

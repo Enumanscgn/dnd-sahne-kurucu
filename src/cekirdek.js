@@ -67,7 +67,7 @@ export function hazirla(liste, kut, kisi, yer, dpi = 150) {
 function cizgi(P, ad, renk, ek, kisi, dpi) {
   const z = new Date().toISOString();
   return { id: kimlik(), type: 'CURVE', name: `Vision Line (${ad})`, points: P.map(p => ({ x: p.x * dpi, y: p.y * dpi })), style: { fillColor: '#000000', fillOpacity: 0, strokeColor: renk, strokeOpacity: 1, strokeWidth: 8, strokeDash: [], tension: 0, closed: false },
-    createdUserId: kisi, zIndex: Date.now(), lastModified: z, lastModifiedUserId: kisi, locked: true, visible: false, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 }, layer: 'POINTER', metadata: { [SMOKE + '/isVisionLine']: true, [SMOKE + '/blocking']: true, [SMOKE + '/doubleSided']: true, ...ek } };
+    createdUserId: kisi, zIndex: Date.now(), lastModified: z, lastModifiedUserId: kisi, locked: true, visible: false, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 }, layer: 'POINTER', metadata: { [BIZ + '/duvar']: true, [SMOKE + '/isVisionLine']: true, [SMOKE + '/blocking']: true, [SMOKE + '/doubleSided']: true, ...ek } };
 }
 export function duvarlar(u, kisi, dpi = 150) {
   return [...(u.line_of_sight || []).filter(l => l.length > 1).map(l => cizgi(l, 'Line', '#000000', {}, kisi, dpi)),

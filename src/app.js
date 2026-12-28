@@ -35,6 +35,8 @@ OBR.onReady(async () => {
   if (await OBR.player.getRole() !== 'GM') { document.body.textContent = 'Bu eklenti DM için.'; return; }
   sayac(); $('hf').onchange = e => e.target.files[0] && guvenli($('kur'), () => haritaAc(e.target.files[0]));
   const al = $('birak'); al.ondragover = e => { e.preventDefault(); al.classList.add('ust'); }; al.ondragleave = () => al.classList.remove('ust'); al.ondrop = e => { e.preventDefault(); al.classList.remove('ust'); const f = e.dataTransfer.files[0]; if (f) guvenli($('kur'), () => haritaAc(f)); };
+  // Owlbear sayfasindan dosya alma (Claude tarayicidan yuklerken kullanir)
+  addEventListener('message', e => { if (e.origin === 'https://www.owlbear.rodeo' && e.data?.sahneKurucu instanceof File) guvenli($('kur'), () => haritaAc(e.data.sahneKurucu)); });
   $('kur').onclick = e => guvenli(e.currentTarget, kur);
   $('tekle').onclick = e => guvenli(e.currentTarget, async () => { const r = await sahneyeEkle((y, d) => hazirla(listeOku($('tl').value), kut, OBR.player.id, y, d)); yaz($('to'), r); await ekle(r.ogeler); if (r.ogeler.length) bildir(`${r.ogeler.length} token eklendi`); else bildir('Eklenecek token bulamadım', 'WARNING'); });
   $('ekaydet').onclick = e => guvenli(e.currentTarget, async () => { const s = await OBR.player.getSelection(); if (!s?.length) throw new Error('Önce haritada oyuncu tokenlerini seç'); const L = (await OBR.scene.items.getItems(s)).filter(x => x.type === 'IMAGE' && x.layer === 'CHARACTER'); if (!L.length) throw new Error('Seçtiklerin karakter değil'); ekip = L; localStorage.setItem('ekip', JSON.stringify(ekip)); bildir(`Ekip kaydedildi: ${L.length} kişi`); });

@@ -14,9 +14,9 @@ export function satirOku(l) {
   let [sol, stat] = r.split('|').map(x => x.trim()); const e = sol.indexOf('='); if (e > 0) { o.ad = sol.slice(0, e).trim(); sol = sol.slice(e + 1).trim(); }
   o.token = sol; if (stat) o.stat = stat; return o.token ? o : null;
 }
-const KELIME = s => ' ' + s + ' ', govde = n => n.split(' - ').pop(), OZEL = ['giant', 'dire', 'winter', 'swarm', 'mount', 'dragon', 'huge', 'warhorse', 'vampire', 'zombie', 'skeleton', 'undead', 'bloater', 'pile', 'crawling', 'plague'];
-const boyut = n => { const m = n.match(/\b(\d+)x(\d+)\b/i); return m ? Math.max(+m[1], +m[2]) : 1; };
-const puan = (t, q) => { const n = sade(govde(t.name)), w = q.split(' '); return (n.startsWith(w[0]) ? 0 : 3) + (/\d/.test(q) ? 0 : Math.max(0, boyut(t.name) - 1) * 2) + OZEL.filter(k => KELIME(n).includes(KELIME(k)) && !w.includes(k)).length * 4; };
+const KELIME = s => ' ' + s + ' ', govde = n => n.split(' - ').pop(), OZEL = ['giant', 'dire', 'winter', 'swarm', 'mount', 'dragon', 'huge', 'warhorse', 'vampire', 'zombie', 'skeleton', 'tarrasque', 'titan', 'ancient', 'adult', 'young', 'bloater', 'pile', 'crawling', 'plague', 'ogre', 'minotaur'];
+const boyut = t => { const m = t.name.match(/\b(\d+)x(\d+)\b/i), g = t.image?.width && t.grid?.dpi ? Math.max(t.image.width, t.image.height) / t.grid.dpi : 1; return Math.max(m ? Math.max(+m[1], +m[2]) : 1, g > 2.6 ? Math.round(g) : 1); };
+const puan = (t, q) => { const n = sade(govde(t.name)), w = q.split(' '); return (n.startsWith(w[0]) ? 0 : 3) + (/\d/.test(q) ? 0 : Math.max(0, boyut(t) - 1) * 2) + OZEL.filter(k => KELIME(n).includes(KELIME(k)) && !w.includes(k)).length * 4; };
 const enIyi = (L, q) => { const p = L.map(t => puan(t, q)), m = Math.min(...p); return L.filter((_, i) => p[i] === m); };
 export function tokenBul(ad, kut) {
   const a = sade(ad), b = cevir(ad), tam = kut.filter(t => sade(t.name) === a || sade(govde(t.name)) === a); if (tam.length) return tam;
@@ -53,7 +53,7 @@ export function hazirla(liste, kut, kisi, yer, dpi = 150) {
   for (const h of liste) {
     const o = { adet: 1, tur: 'dusman', ...h }; let T = tokenBul(o.token, kut), yerine = ''; if (!T.length) { T = yakinBul(o.token, kut); if (T.length) yerine = o.token; } if (!T.length) { eksik.push(o.token); continue; }
     const bas = Math.floor(Math.random() * T.length); if (yerine) T = [T[bas]];
-    let s = null; if (!o.can && o.tur !== 'oyuncu') { const t1 = statBul(govde(T[0].name).replace(/\b\d+x\d+\b/i, '')), t2 = statBul(o.token); s = (o.stat && statBul(o.stat)) || (t1 && t2 && sade(t1.ad).includes(sade(t2.ad)) ? t1 : t2 || t1); if (s) { o.can = s.can; o.ac = o.ac || s.ac; } }
+    let s = null; if (!o.can && o.tur !== 'oyuncu') { const t1 = statBul(govde(T[0].name).replace(/\b\d+x\d+\b/i, '')), t2 = statBul(o.token); s = (o.stat && statBul(o.stat)) || (t2 && sade(t2.ad) === cevir(o.token) ? t2 : null) || (t1 && t2 && sade(t1.ad).includes(sade(t2.ad)) ? t1 : t2 || t1); if (s) { o.can = s.can; o.ac = o.ac || s.ac; } }
     const kok = o.ad || (o.tur === 'dusman' && s ? s.ad : o.token);
     for (let i = 0; i < o.adet; i++) {
       adlar[kok] = (adlar[kok] || 0) + 1; const ad = o.ad && o.adet === 1 ? o.ad : `${kok} ${adlar[kok]}`;

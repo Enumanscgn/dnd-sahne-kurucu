@@ -10,8 +10,8 @@ export const yaz = o => { const y = { ...oku(), ...o }; try { localStorage.setIt
 const sik = (a, v, b) => Math.round(Math.max(a, Math.min(v, b)));
 // sag kenar (r) sabit durur, pencere sola dogru buyur
 export async function kutu(e = oku()) {
-  const [W, H] = await ekran(), w = e.hal === 'kapali' ? AYRAC[0] : e.hal === 'genis' ? Math.min(W - (e.r ?? SAG) - 8, 34 + Math.max(2, e.n || 2) * Math.round(318 * e.z)) : Math.round(DAR * Math.max(1, e.z)), y0 = e.y ?? 64, h = e.hal === 'kapali' ? AYRAC[1] : sik(260, H - y0 - 76, 760);
-  return [sik(0, W - (e.r ?? SAG) - w, W - w), sik(0, y0, H - h), w, h];
+  const [W, H] = await ekran(), r = Math.max(SAG, e.r ?? SAG), w = e.hal === 'kapali' ? AYRAC[0] : e.hal === 'genis' ? Math.min(W - r - 8, 34 + Math.max(2, e.n || 2) * Math.round(318 * e.z)) : Math.round(DAR * Math.max(1, e.z)), y0 = e.y ?? 64, h = e.hal === 'kapali' ? AYRAC[1] : sik(260, H - y0 - 76, 760);
+  return [sik(0, W - r - w, W - w), sik(0, y0, H - h), w, h];
 }
 export async function pencereAc(e) {
   const [x, y, w, h] = await kutu(e);

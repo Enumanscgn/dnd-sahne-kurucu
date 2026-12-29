@@ -85,7 +85,7 @@ let tasindi = false, olcu = '';
 const olc = async () => { const y = (await ekran()).join(); if (y === olcu || tasindi) return; olcu = y; await boyla({}); };
 function tut(x) { // Owlbear penceresi suruklenirken cerceve de kayar: ekran olcusuyle hesapla
   if (x.button || (x.target.closest('button,input,summary,.kagit,#liste') && !x.target.closest('#ayrac'))) return; const bx = x.screenX, by = x.screenY, [px, py] = r; let hedef = null, oran = 0, zaman = 0; const t = x.target;
-  const git = async () => { zaman = 0; if (!hedef) return; const [W] = [r[0] + r[2] + (e.r ?? SAG)]; e = yaz({ r: Math.max(0, W - hedef[0] - r[2]), y: Math.max(0, hedef[1]) }); r = await pencereAc(e); soyle(); };
+  const git = async () => { zaman = 0; if (!hedef) return; const W = r[0] + r[2] + Math.max(SAG, e.r ?? SAG); e = yaz({ r: Math.max(SAG, W - hedef[0] - r[2]), y: Math.max(0, hedef[1]) }); r = await pencereAc(e); soyle(); };
   const m = y => { if (!y.buttons) return u(); const dx = y.screenX - bx, dy = y.screenY - by, n = Math.hypot(dx, dy); if (!oran) { if (n < 8) return; tasindi = true; B.classList.add('tut'); oran = (Math.hypot(y.clientX - x.clientX, y.clientY - x.clientY) || n) / n; oran = Math.abs(oran - 1) < .04 ? 1 : oran; } hedef = [px + dx * oran, py + dy * oran]; zaman ||= setTimeout(git, 30); };
   const u = () => { t.removeEventListener('pointermove', m); t.removeEventListener('pointerup', u); t.removeEventListener('pointercancel', u); B.classList.remove('tut'); if (hedef) { clearTimeout(zaman); git(); } setTimeout(() => { tasindi = false; }, 60); };
   t.setPointerCapture(x.pointerId); t.addEventListener('pointermove', m); t.addEventListener('pointerup', u); t.addEventListener('pointercancel', u);

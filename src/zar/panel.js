@@ -1,17 +1,17 @@
 import OBR from '@owlbear-rodeo/sdk';
-import { ANAHTAR, KANAL, STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, formul, dokum } from './kural.js';
+import { STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, formul, dokum } from './kural.js';
 import { eslesen, birlestir, fark } from './kagit.js';
+import { ONEK, el, cizim as ciziz, soyle, dene, gonder, pencereAc } from './arayuz.js';
+import { ayrintiKoy } from './paylas.js';
 import { oku, yaz, hat, SURE } from './depo.js';
-const $ = i => document.getElementById(i), ONEK = ANAHTAR + '/k/';
-let dm = false, oda = {}, sec = '', yon = 0, krit = false, taslak = null, sonAtis = null, mesgul = false;
+const $ = i => document.getElementById(i);
+let dm = false, ben = '', oyuncular = [], oda = {}, sec = '', yon = 0, krit = false, taslak = null, sonAtis = null, mesgul = false;
 const ayar = () => oku('ayar', {}), ayarla = o => yaz('ayar', { ...ayar(), ...o });
-const el = (t, o = {}, ...c) => { const x = Object.assign(document.createElement(t), o); x.append(...c.filter(y => y != null)); return x; };
-const soyle = (m, t = 'ERROR') => OBR.notification.show(m, t);
-const dene = f => async (...a) => { try { await f(...a); } catch (e) { soyle(e?.message || e?.error?.message || String(e)); } };
 
 // Karakterler odada durur (herkes gorur). DM'in gizli dusmanlari yalniz kendi tarayicisinda.
 const gizliler = () => dm ? oku('gizli', []).map(duzelt).filter(Boolean) : [];
-const hepsi = () => [...Object.entries(oda).filter(([k]) => k.startsWith(ONEK)).map(([, v]) => duzelt(v)).filter(Boolean).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), ...gizliler().map(k => ({ ...k, gizli: true }))];
+const tum = () => [...Object.entries(oda).filter(([k]) => k.startsWith(ONEK)).map(([, v]) => duzelt(v)).filter(Boolean).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), ...gizliler().map(k => ({ ...k, gizli: true }))];
+const hepsi = () => tum().filter(k => dm || !k.shp || k.shp === ben); // oyuncu yalniz kendininkini ve sahipsizleri gorur
 const K = () => hepsi().find(k => k.id === sec) || null;
 async function kaydet(k, gizli) {
   const t = duzelt(k), G = oku('gizli', []).filter(x => x.id !== t.id);
@@ -25,7 +25,7 @@ async function kaydet(k, gizli) {
 // ---- atis
 async function yolla(r) {
   if (mesgul) return; mesgul = true;
-  try { r.gizli = dm && $('gizli').checked; await OBR.broadcast.sendMessage(KANAL, r, { destination: r.gizli ? 'LOCAL' : 'ALL' }); } finally { setTimeout(() => { mesgul = false; }, 350); }
+  try { r.gizli = dm && $('gizli').checked; await gonder(r); } finally { setTimeout(() => { mesgul = false; }, 350); }
   const b = ayar().hizli ? 0 : SURE;
   setTimeout(() => { sonAtis = r; if (r.sal) krit = kritikMi(r); ciz(); }, b);
 }
@@ -37,13 +37,12 @@ const dugme = (ad, alt, tarif, c = '') => el('button', { className: 'at ' + c, o
 const guvenliKisa = f => { try { return kisa(f()); } catch { return '?'; } };
 // Zar cizimleri: [dis cizgi, ic cizgiler, sayinin y yeri]
 const SEKIL = { 4: ['M20 4L37 34H3z', '', 29], 6: ['M7 7h26v26H7z', '', 24.5], 8: ['M20 2l17 18-17 18L3 20z', 'M3 20h34', 17.5], 10: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5], 12: ['M20 2l13 5 5 13-5 13-13 5-13-5-5-13 5-13z', 'M20 10l10 7-4 12H14l-4-12zM20 2v8m18 10l-8-3m3 16l-7-4M7 33l7-4M2 20l8-3', 25], 20: ['M20 2l16 9v18l-16 9-16-9V11z', 'M20 9l11 18H9zM20 2v7M4 11l16-2 16 2M4 29l5-2-5-16m32 18l-5-2 5-16M9 27l11 11 11-11', 25], 100: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5] };
-const ciziz = (t, o, ...c) => { const x = document.createElementNS('http://www.w3.org/2000/svg', t); for (const [a, b] of Object.entries(o)) x.setAttribute(a, b); x.append(...c); return x; };
 const zarSekli = d => { const [a, b, y] = SEKIL[d]; return ciziz('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ciziz('path', { d: a, class: 'dis' }), ciziz('path', { d: b, class: 'ic' }), ciziz('text', { x: 20, y, style: d === 100 ? 'font-size:9.5px' : d > 9 ? 'font-size:11px' : '' }, d === 100 ? '%' : String(d))); };
 
 function ciz() {
   const L = hepsi(), k = K(); if (!k && sec) { sec = ''; yaz('sec', ''); }
   $('kim').replaceChildren(el('option', { value: '' }, L.length ? 'Karakterini seç' : 'Zar Paneli'), ...L.map(x => el('option', { value: x.id }, (x.ad || 'Adsız') + (x.gizli ? ' (gizli)' : '')))); $('kim').value = sec;
-  $('duzenle').hidden = $('pdfB').hidden = !k; $('karsila').hidden = !!k; $('k').hidden = !k; $('kritikKutu').checked = krit;
+  $('duzenle').hidden = $('pdfB').hidden = $('kagitAc').hidden = !k; $('karsila').hidden = !!k; $('k').hidden = !k; $('kritikKutu').checked = krit;
   for (const b of $('yon').children) b.setAttribute('aria-pressed', String(+b.dataset.y === yon));
   if (k) {
     document.body.style.setProperty('--r', k.renk);
@@ -90,6 +89,7 @@ function formCiz() {
     el('button', { className: 'iki', onclick: () => { k.ozel.push({ ad: '', zar: '', tur: 'diger' }); formCiz(); } }, '+ Özel düğme'),
     el('h2', {}, 'Diğer'), el('div', { className: 'izgara2' }, alan('Kurtarma eki', sayi(k.kurEk, v => { k.kurEk = v; })), alan('Initiative eki', sayi(k.iniEk, v => { k.iniEk = v; }))),
     tik('Halfling şansı: d20 1 gelirse yeniden atılır', k.sans, v => { k.sans = v; }),
+    dm ? alan('Kimin karakteri? Kağıdını o oyuncu ve sen görürsünüz', secim(k.shp || '', [['', 'Herkes görsün'], ...oyuncular.map(p => [p.id, p.name]), ...(k.shp && !oyuncular.some(p => p.id === k.shp) ? [[k.shp, 'Şu an odada olmayan oyuncu']] : [])], v => { k.shp = v; })) : '',
     dm ? tik('Yalnız bende dursun (düşman). Oyuncular listede görmez', taslak.gizli, v => { taslak.gizli = v; }) : null ?? '');
   $('kod').value = ''; $('sil').onclick = () => { $('sil').textContent = 'Emin misin? Silmek için yine bas'; $('sil').onclick = dene(silK); }; $('sil').textContent = 'Karakteri sil'; $('sil').hidden = !hepsi().some(x => x.id === k.id);
 }
@@ -98,7 +98,7 @@ const bitir = dene(async () => {
   const k = duzelt(taslak.k); if (!k.ad) throw new Error('Karaktere ad ver');
   for (const a of k.sal) if (a.zar) try { coz(a.zar, k); } catch (e) { throw new Error(`${a.ad || 'Silah'}: ${e.message}`); }
   for (const o of k.ozel) try { coz(o.zar, k); } catch (e) { throw new Error(`${o.ad || 'Özel düğme'}: ${e.message}`); }
-  await kaydet(k, taslak.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); kapat(); soyle(`${k.ad} kaydedildi`, 'SUCCESS');
+  if (!dm && !k.shp) k.shp = ben; await kaydet(k, taslak.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); kapat(); soyle(`${k.ad} kaydedildi`, 'SUCCESS');
 });
 
 // ---- D&D Beyond kagidi. Ayni adli karakter varsa yenilenir, yoksa yeni acilir.
@@ -106,22 +106,22 @@ const kagitAl = dene(async dosya => {
   if (!dosya) return; if (taslak) throw new Error('Önce düzenlemeyi kaydet ya da vazgeç');
   $('pdfDurum').textContent = 'Kağıt okunuyor...';
   try {
-    const { oku: pdfOku } = await import(new URL(`pdf.js?v=${SURUM}`, import.meta.url).href), y = await pdfOku(dosya);
-    oda = await OBR.room.getMetadata(); const e = eslesen(hepsi(), y), k = e ? birlestir(e, y) : y;
-    await kaydet(k, !!e?.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); ciz();
+    const { oku: pdfOku } = await import(new URL(`pdf.js?v=${SURUM}`, import.meta.url).href), { k: y, d } = await pdfOku(dosya);
+    oda = await OBR.room.getMetadata(); const e = eslesen(tum(), y), k = e ? birlestir(e, y) : y; if (!dm) k.shp = ben; k.kv = ayrintiKoy(k.id, d);
+    await kaydet(k, !!e?.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); ciz(); hat().postMessage({ kagit: k.id });
     $('pdfDurum').textContent = e ? `${k.ad} güncellendi: ${fark(e, k)}` : `${k.ad} eklendi, seviye ${k.sv}`; soyle($('pdfDurum').textContent, 'SUCCESS');
   } catch (x) { $('pdfDurum').textContent = ''; throw x; } finally { $('pdf').value = ''; }
 });
 
 OBR.onReady(async () => {
-  dm = await OBR.player.getRole() === 'GM'; oda = await OBR.room.getMetadata(); sec = oku('sec', ''); const a = ayar();
+  dm = await OBR.player.getRole() === 'GM'; ben = await OBR.player.getId(); oyuncular = await OBR.party.getPlayers(); OBR.party.onChange(p => { oyuncular = p; }); oda = await OBR.room.getMetadata(); sec = oku('sec', ''); const a = ayar();
   $('dm').hidden = !dm; $('gizli').checked = dm && !!a.gizli; $('gizli').onchange = e => { ayarla({ gizli: e.target.checked }); };
   $('sabit').checked = !!a.sabit; $('ek').value = a.sabit ? a.ek || '' : ''; $('sabit').onchange = e => ayarla({ sabit: e.target.checked, ek: $('ek').value }); $('ek').onchange = e => ayarla({ ek: e.target.value });
   $('hizli').checked = !a.hizli; $('hizli').onchange = e => ayarla({ hizli: !e.target.checked });
   for (const b of $('yon').children) b.onclick = () => { yon = +b.dataset.y; ciz(); };
   for (const b of $('ekler').querySelectorAll('button')) b.onclick = () => { $('ek').value = $('ek').value.trim() === b.textContent ? '' : b.textContent; ayarla({ ek: $('ek').value }); };
   $('kritikKutu').onchange = e => { krit = e.target.checked; ciz(); }; $('kim').onchange = e => { sec = e.target.value; yaz('sec', sec); krit = false; ciz(); };
-  $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
+  $('kagitAc').onclick = dene(() => pencereAc(sec, { kucuk: false })); $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
   $('pdf').onchange = e => kagitAl(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('birakiliyor'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('birakiliyor'); });
   addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('birakiliyor'); kagitAl(e.dataTransfer.files[0]); });
   $('kodVer').onclick = () => { $('kod').value = JSON.stringify(duzelt(taslak.k)); $('kod').select(); navigator.clipboard?.writeText($('kod').value).then(() => soyle('Kod kopyalandı', 'SUCCESS'), () => {}); };

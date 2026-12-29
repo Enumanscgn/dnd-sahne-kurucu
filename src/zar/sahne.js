@@ -7,7 +7,8 @@ import { zarYap, birak, solukluk } from './govde.js';
 import { parcaciklar } from './parcacik.js';
 import { formul } from './kural.js';
 import { hat, oku } from './depo.js';
-const EN_COK = 24, KAL = 3400, HIZ = 1.12, $ = i => document.getElementById(i);
+const EN_COK = 24, KAL = 3400, BOS = 25000, // sahne bir sure acik bekler, sonraki zar beklemeden atilsin
+  HIZ = 1.12, $ = i => document.getElementById(i);
 const hizli = () => oku('ayar', {}).hizli || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yumusak = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2, geri = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 let ren, sahne, kam, toz, simsek, atislar = [], sonra, calisiyor = false, onceki = 0, oran = 1.75, yavas = 0, h;
@@ -131,7 +132,7 @@ function carpma(a, c) {
 function temizle(a) { for (const z of a.zar) { sahne.remove(z.g, z.gl); birak(z.g); z.gl.material.dispose(); } for (const m of [a.halka, a.dalga]) if (m) { sahne.remove(m); m.material.dispose(); } a.zar = []; }
 function bitir(a) {
   if (a.hal === 3) return; a.hal = 3; a.cik = performance.now(); a.k.classList.add('git');
-  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) { ren?.clear(); h.postMessage('bitti'); } }, 60); } }, 460);
+  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); } }, 460);
 }
 OBR.onReady(async () => {
   try {

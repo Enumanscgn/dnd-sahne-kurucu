@@ -1,6 +1,6 @@
 // DM ekrani: acik sahnedeki butun canavarlar ve kagitlari. Yalniz okur, tek yazdigi sey "bu token su canavar" bilgisi.
 import OBR from '@owlbear-rodeo/sdk';
-import { el, cizim, dene, gonder } from '../zar/arayuz.js';
+import { el, cizim, dene, ekran, gonder } from '../zar/arayuz.js';
 import { hat, oku as zarOku, SURE } from '../zar/depo.js';
 import { at, coz, kritikMi } from '../zar/kural.js';
 import CANAVAR from '../canavar.json';
@@ -80,7 +80,9 @@ function sec(L) { // haritada tikladigin tokenin kagidi one gelir
 const soyle = () => h.postMessage({ pencere: 'dm', r }); // zar bos yere dussun
 async function boyla(o) { e = yaz(o); r = await pencereAc(e); OBR.popover.setWidth(ID, r[2]); OBR.popover.setHeight(ID, r[3]); soyle(); }
 const hal = v => async () => { const t = B.dataset.hal; if (tasindi) return; B.classList.add('gecis'); await new Promise(x => setTimeout(x, 100)); await boyla({ hal: v === 'genis' && t === 'genis' ? 'dar' : v, n: G.length }); for (let i = 0; i < 12 && Math.abs(innerWidth - r[2]) > 2; i++) await new Promise(x => setTimeout(x, 25)); ciz(true); B.classList.remove('gecis'); };
-let tasindi = false;
+let tasindi = false, olcu = '';
+// Owlbear acilirken harita alani once kucuk olculur: olcu degisince pencereyi yeniden yerlestir
+const olc = async () => { const y = (await ekran()).join(); if (y === olcu || tasindi) return; olcu = y; await boyla({}); };
 function tut(x) { // Owlbear penceresi suruklenirken cerceve de kayar: ekran olcusuyle hesapla
   if (x.button || (x.target.closest('button,input,summary,.kagit,#liste') && !x.target.closest('#ayrac'))) return; const bx = x.screenX, by = x.screenY, [px, py] = r; let hedef = null, oran = 0, zaman = 0; const t = x.target;
   const git = async () => { zaman = 0; if (!hedef) return; const [W] = [r[0] + r[2] + (e.r ?? SAG)]; e = yaz({ r: Math.max(0, W - hedef[0] - r[2]), y: Math.max(0, hedef[1]) }); r = await pencereAc(e); soyle(); };
@@ -96,6 +98,6 @@ OBR.onReady(async () => {
   $('ayrac').onclick = hal('dar'); $('kucult').onclick = hal('kapali'); $('genislet').onclick = hal('genis'); B.onpointerdown = tut;
   for (const b of document.querySelectorAll('#atis [data-y]')) b.onclick = () => modYaz(+b.dataset.y, krit); $('kritik').onchange = x => modYaz(yon, x.target.checked); $('gizli').checked = e.gizli !== false; $('gizli').onchange = x => { e = yaz({ gizli: x.target.checked }); }; modYaz(0, false);
   const zoom = f => { const z = Math.round(Math.min(1.5, Math.max(.8, e.z + f)) * 20) / 20; if (z !== e.z) boyla({ z }).then(() => ciz()); }; $('uzak').onclick = () => zoom(-.1); $('yakin').onclick = () => zoom(.1); addEventListener('wheel', x => { if (x.ctrlKey) { x.preventDefault(); zoom(x.deltaY < 0 ? .05 : -.05); } }, { passive: false });
-  OBR.scene.items.onChange(yenile); OBR.player.onChange(p => sec(p.selection)); if (await OBR.scene.isReady()) yenile(await OBR.scene.items.getItems()); soyle();
+  OBR.scene.items.onChange(yenile); OBR.player.onChange(p => sec(p.selection)); if (await OBR.scene.isReady()) yenile(await OBR.scene.items.getItems()); soyle(); await olc(); setInterval(olc, 1500);
   h.onmessage = ({ data }) => { if (data === 'nerede') soyle(); if (data?.sol === false) sol(false); if (data?.sol?.length) { const [a, b, c, d] = data.sol, [x, y, w, u] = r; sol(x < c && x + w > a && y < d && y + u > b); } }; addEventListener('pagehide', () => h.postMessage({ pencere: 'dm', r: null }));
 });

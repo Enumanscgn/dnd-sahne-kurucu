@@ -1,5 +1,5 @@
 import OBR, { buildSceneUpload, buildImageUpload } from '@owlbear-rodeo/sdk';
-import { BIZ, SMOKE, satirOku, hazirla, duvarlar, tokenBul, diz, haritaSec, haritaOgesi, oturt, parcala } from './cekirdek.js';
+import { BIZ, SMOKE, satirOku, hazirla, duvarlar, tokenBul, diz, haritaSec, haritaOgesi, oturt, parcala, kagitYenile } from './cekirdek.js';
 const $ = i => document.getElementById(i), DPI = 150;
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch { return y; } };
 let kut = oku('kut', []), ekip = oku('ekip', []), harita = null;
@@ -7,6 +7,8 @@ const saklaKut = () => { try { localStorage.setItem('kut', JSON.stringify(kut));
 const bildir = (m, t = 'SUCCESS') => OBR.notification.show(m, t);
 const sayac = () => { $('ks').textContent = kut.length ? `${kut.length} token tanıyorum` : 'Henüz token tanıtmadın'; $('es').textContent = ekip.length ? ekip.map(x => x.name).join(', ') : 'Ekip kayıtlı değil'; $('eekle').disabled = !ekip.length; };
 const yaz = (el, r) => { el.replaceChildren(...[...r.ozet.map(x => ['+ ' + x, '']), ...r.eksik.map(x => [`Bulamadım: ${x}`, 'yok'])].map(([m, c]) => { const d = document.createElement('div'); d.textContent = m; d.className = c; return d; })); };
+let detay = null;
+async function detayAl() { if (!detay) { const c = await fetch('canavar-detay.json?v=' + SURUM); if (!c.ok) throw new Error('Canavar bilgileri inmedi, tekrar dene'); detay = await c.json(); } return detay; }
 const listeOku = m => m.split(/\n|,(?=\s*\d|\s*[a-zçğıöşü])/i).map(satirOku).filter(Boolean);
 const sifir = () => ({ x: 0, y: 0 });
 async function guvenli(b, f) { b.disabled = true; try { await f(); } catch (e) { bildir('Olmadı: ' + (e?.message || e?.error?.message || e), 'ERROR'); console.error(e); } finally { b.disabled = false; sayac(); } }
@@ -21,7 +23,7 @@ async function haritaAc(f) {
   $('hk').hidden = false;
 }
 async function kur() {
-  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, r = hazirla(listeOku($('hl').value), kut, ben, sifir, DPI);
+  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, r = hazirla(listeOku($('hl').value), kut, ben, sifir, DPI, await detayAl());
   const E = $('he').checked ? ekipOgeleri(sifir, DPI) : []; diz([...E, ...r.serbest], w.x + 2, 0, DPI); yaz($('ho'), r);
   const s = buildSceneUpload().name(ad).gridScale('5ft').fogFilled(u.dnd_sis !== false).baseMap(buildImageUpload(resim).dpi(u.resolution.pixels_per_grid).name(ad).build()).items([...duvarlar(u, ben, DPI), ...E, ...r.ogeler]).build();
   await OBR.assets.uploadScenes([s]); bildir(`${ad}: sahne hazır${r.eksik.length ? `, ${r.eksik.length} token bulunamadı` : ''}`, r.eksik.length ? 'WARNING' : 'SUCCESS');
@@ -29,7 +31,7 @@ async function kur() {
 // Acik sahneye kurar: haritasi varsa onu kullanir, yoksa resmi yukleyip kutuphaneden sectirir
 async function buradaKur() {
   if (!await OBR.scene.isReady()) throw new Error('Önce bir sahne aç');
-  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, var_ = await OBR.scene.items.getItems();
+  const { u, ad, resim } = harita, w = u.resolution.map_size, ben = OBR.player.id, D = await detayAl(), var_ = await OBR.scene.items.getItems();
   if (var_.some(x => x.metadata[BIZ + '/duvar'])) throw new Error('Bu sahne zaten kurulu. Boş bir sahne aç ya da yeni sahne olarak yükle');
   const maplar = var_.filter(x => x.type === 'IMAGE' && x.layer === 'MAP'); let m = haritaSec(maplar, u), yeni = null;
   if (!m && maplar.length) throw new Error('Bu sahnede başka bir harita var. Boş bir sahne aç ya da yeni sahne olarak yükle');
@@ -39,7 +41,7 @@ async function buradaKur() {
     const [s] = await OBR.assets.downloadImages(false, ad, 'MAP'); if (!s) throw new Error('Harita seçilmedi, tekrar dene');
     if (!haritaSec([s], u)) throw new Error('Seçtiğin resim bu haritaya ait değil'); m = yeni = haritaOgesi(s, ad, ben);
   }
-  const dpi = await OBR.scene.grid.getDpi(), r = hazirla(listeOku($('hl').value), kut, ben, sifir, dpi), E = $('he').checked ? ekipOgeleri(sifir, dpi) : [];
+  const dpi = await OBR.scene.grid.getDpi(), r = hazirla(listeOku($('hl').value), kut, ben, sifir, dpi, D), E = $('he').checked ? ekipOgeleri(sifir, dpi) : [];
   diz([...E, ...r.serbest], w.x + 2, 0, dpi); yaz($('ho'), r);
   const hepsi = [...duvarlar(u, ben, dpi), ...E, ...r.ogeler];
   await OBR.scene.fog.setFilled(u.dnd_sis !== false); await OBR.scene.grid.setScale('5ft');
@@ -70,7 +72,14 @@ OBR.onReady(async () => {
   // Owlbear sayfasindan dosya alma (Claude tarayicidan yuklerken kullanir)
   addEventListener('message', e => { if (e.origin === 'https://www.owlbear.rodeo' && e.data?.sahneKurucu instanceof File) guvenli($('kur'), () => haritaAc(e.data.sahneKurucu)); });
   $('kur').onclick = e => guvenli(e.currentTarget, kur); $('burada').onclick = e => guvenli(e.currentTarget, buradaKur);
-  $('tekle').onclick = e => guvenli(e.currentTarget, async () => { const r = await sahneyeEkle((y, d) => hazirla(listeOku($('tl').value), kut, OBR.player.id, y, d)); yaz($('to'), r); await ekle(r.ogeler); await duvarGec(true); if (r.ogeler.length) bildir(`${r.ogeler.length} token eklendi`); else bildir('Eklenecek token bulamadım', 'WARNING'); });
+  $('tekle').onclick = e => guvenli(e.currentTarget, async () => { const D = await detayAl(), r = await sahneyeEkle((y, d) => hazirla(listeOku($('tl').value), kut, OBR.player.id, y, d, D)); yaz($('to'), r); await ekle(r.ogeler); await duvarGec(true); if (r.ogeler.length) bildir(`${r.ogeler.length} token eklendi`); else bildir('Eklenecek token bulamadım', 'WARNING'); });
+  $('kagit').onclick = e => guvenli(e.currentTarget, async () => {
+    if (!await OBR.scene.isReady()) throw new Error('Önce bir sahne aç');
+    const D = await detayAl(), L = await OBR.scene.items.getItems(x => x.layer === 'CHARACTER'), hedef = [], yok = [];
+    for (const x of L) { const s = kagitYenile(x.metadata, x.name, D); if (s?.ad) hedef.push(x.id); else if (s) yok.push(x.name); }
+    for (let i = 0; i < hedef.length; i += 5) await OBR.scene.items.updateItems(hedef.slice(i, i + 5), P => { for (const x of P) kagitYenile(x.metadata, x.name, D); });
+    $('ko').textContent = `${hedef.length} token güncellendi${yok.length ? `. Karşılığı bulunamayan: ${yok.join(', ')}` : ''}`; bildir(`${hedef.length} canavar kağıdı güncellendi`, hedef.length ? 'SUCCESS' : 'WARNING');
+  });
   $('ekaydet').onclick = e => guvenli(e.currentTarget, async () => { const s = await OBR.player.getSelection(); if (!s?.length) throw new Error('Önce haritada oyuncu tokenlerini seç'); const L = (await OBR.scene.items.getItems(s)).filter(x => x.type === 'IMAGE' && x.layer === 'CHARACTER'); if (!L.length) throw new Error('Seçtiklerin karakter değil'); ekip = L; localStorage.setItem('ekip', JSON.stringify(ekip)); bildir(`Ekip kaydedildi: ${L.length} kişi`); });
   $('eekle').onclick = e => guvenli(e.currentTarget, async () => { const L = await sahneyeEkle((y, d) => ekipOgeleri(y, d)); await ekle(L); bildir('Ekip eklendi'); });
   $('tanit').onclick = e => guvenli(e.currentTarget, async () => { const L = await OBR.assets.downloadImages(true, undefined, 'CHARACTER'); if (!L.length) return; const m = new Map(kut.map(t => [t.name, t])); for (const x of L) m.set(x.name, { name: x.name, image: x.image, grid: x.grid, scale: x.scale }); kut = [...m.values()]; saklaKut(); bildir(`${L.length} token tanıtıldı, toplam ${kut.length}`); });

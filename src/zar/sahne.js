@@ -43,7 +43,7 @@ function boyut() { kam.clearViewOffset(); oran = Math.min(devicePixelRatio, oran
 
 // ---- yazi
 const e = (t, c, ...i) => { const x = document.createElement(t); if (c) x.className = c; x.append(...i); return x; };
-const MUHUR = new Set([1, 4, 5, 6, 8]), KESIK = '<svg class="kesik" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 88Q50 46 102 14Q52 52 -2 88z"/><path d="M-2 8Q46 50 102 92Q50 56 -2 8z"/></svg>';
+const MUHUR = new Set([1, 4, 5, 6, 8]), KESIK = '<svg class="kesik" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-6 94Q50 44 106 6Q54 54 -6 94z"/></svg>';
 function kart(r, uc, tip) {
   const iyi = r.isik > 0 || r.krit, k = e('div', `kart t${tip}` + (iyi ? ' iyi' : r.isik < 0 ? ' kotu' : '')), yer = e('div', 'yer'), t = e('strong', 'toplam', ' '), y = e('div', 'yazi', e('div', 'zemin'), e('div', 'ad', r.kim ? e('span', 'kim', r.kim) : '', e('span', 'ne', r.ne + (r.krit ? ', kritik' : ''))), t, e('div', 'cizgi'), e('div', 'formul', formul(r, !uc) || '\u00a0'));
   if (r.son) y.append(e('div', 'son', r.son.replace('!', ''))); if (r.notlar.length || r.gizli) y.append(e('div', 'not', [...r.notlar, r.gizli ? 'yalnız sen görüyorsun' : ''].filter(Boolean).join(', ')));

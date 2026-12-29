@@ -23,4 +23,6 @@ Eklenti adresi: `https://enumanscgn.github.io/dnd-sahne-kurucu/zar/manifest.json
 - `kural.js` hesap (5.5e 2024), `panel.js` arayüz, `arka.js` herkeste açık duran dinleyici, `sahne.js` 3 boyutlu zar. Sayı önce `crypto` ile çekilir, animasyon o sayıda durur.
 - Sınama: `node --test test/*.mjs`. Yalnız derleme: `./yayinla.sh --derle`. Yayın: `./yayinla.sh "mesaj"`.
 
-3B zar: three.js ve cannon-es (MIT).
+- `kagit.js`, `pdf.js`: D&D Beyond'un resmi "Export to PDF" dosyasını tarayıcıda okur, dosya hiçbir yere gönderilmez. Aynı adlı karakter yenilenir, elle eklenen düğme ve silahlar kalır. D&D Beyond sunucusuna istek atılmaz: resmi API yok, kullanım şartları izinsiz veri çekmeyi yasaklıyor.
+
+3B zar: three.js ve cannon-es (MIT). PDF okuma: pdf.js (Apache-2.0).

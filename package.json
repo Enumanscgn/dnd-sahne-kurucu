@@ -1,1 +1,1 @@
-{"name":"dnd-sahne-kurucu","private":true,"scripts":{"build":"./yayinla.sh"},"dependencies":{"@owlbear-rodeo/sdk":"3.1.0","cannon-es":"^0.20.0","three":"^0.188.0"},"devDependencies":{"esbuild":"0.28.2"}}
+{"name":"dnd-sahne-kurucu","private":true,"scripts":{"build":"./yayinla.sh"},"dependencies":{"@owlbear-rodeo/sdk":"3.1.0","cannon-es":"^0.20.0","pdfjs-dist":"^6.5.438","three":"^0.188.0"},"devDependencies":{"esbuild":"0.28.2","pdf-lib":"^1.17.1"}}

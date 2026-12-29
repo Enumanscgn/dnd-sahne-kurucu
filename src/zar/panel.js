@@ -1,5 +1,6 @@
 import OBR from '@owlbear-rodeo/sdk';
 import { ANAHTAR, KANAL, STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, yaziya, dokum, mod, pb } from './kural.js';
+import { eslesen, birlestir, fark } from './kagit.js';
 import { oku, yaz, hat, SURE } from './depo.js';
 const $ = i => document.getElementById(i), ONEK = ANAHTAR + '/k/';
 let dm = false, oda = {}, sec = '', yon = 0, krit = false, taslak = null, sonAtis = null, mesgul = false;
@@ -43,7 +44,7 @@ function ciz() {
   if (k) {
     document.body.style.setProperty('--r', k.renk);
     const B = f => { const t = f(); return isaret(bonus(t)); };
-    $('sal').replaceChildren(...k.sal.map(a => el('div', { className: 'cift' }, dugme(a.ad || 'Saldırı', B(() => TARIF.saldiri(k, a)), () => TARIF.saldiri(K(), a), 'ana'), a.zar ? dugme('Hasar', guvenliKisa(() => TARIF.hasar(k, a)), () => TARIF.hasar(K(), a), krit ? 'krit' : '') : null)),
+    $('sal').replaceChildren(...k.sal.map(a => a.kurt ? dugme(a.ad, `${a.zar ? guvenliKisa(() => TARIF.hasar(k, a)) : ''}  ·  ${a.kurt}`, () => { if (!a.zar) throw new Error(`${a.ad} için atılacak zar yok`); return TARIF.hasar(K(), a); }, 'ana') : el('div', { className: 'cift' }, dugme(a.ad || 'Saldırı', B(() => TARIF.saldiri(k, a)), () => TARIF.saldiri(K(), a), 'ana'), a.zar ? dugme('Hasar', guvenliKisa(() => TARIF.hasar(k, a)), () => TARIF.hasar(K(), a), krit ? 'krit' : '') : null)),
       ...(k.buyu ? [dugme('Büyü saldırısı', `${B(() => TARIF.buyu(k))}  ·  kurtarma DC ${buyuDC(k)}`, () => TARIF.buyu(K()), 'ana')] : []));
     if (!k.sal.length && !k.buyu) $('sal').append(el('small', {}, 'Silah yok. Kalem düğmesinden ekle.'));
     $('ozelB').hidden = !k.ozel.length; $('ozel').replaceChildren(...k.ozel.map(o => dugme(o.ad || 'Yetenek', guvenliKisa(() => TARIF.ozel(k, o)), () => TARIF.ozel(K(), o), krit && o.tur === 'hasar' ? 'krit' : '')));
@@ -78,7 +79,7 @@ function formCiz() {
     el('h2', {}, 'Silahlar ve zar isteyen büyüler'),
     ...k.sal.map((a, i) => el('fieldset', {}, el('div', { className: 'izgara2' }, alan('Ad', kutu(a.ad, v => { a.ad = v; }, { placeholder: 'Longsword' })), alan('Stat', secim(a.stat, statlar('Yok'), v => { a.stat = v; })), alan('Hasar zarı', kutu(a.zar, v => { a.zar = v; }, { placeholder: '1d8' })), alan('Hasar türü', kutu(a.tur, v => { a.tur = v; }, { placeholder: 'Slashing' }))),
       tik('İsabete Proficiency ekle', a.us, v => { a.us = v; }), tik('Hasara stat ekle (büyülerde genelde kapalı)', a.hs, v => { a.hs = v; }),
-      el('details', {}, el('summary', {}, 'Ek ayarlar'), el('div', { className: 'izgara2' }, alan('İsabet eki (+1 silah)', sayi(a.ek, v => { a.ek = v; })), alan('Hasar eki', sayi(a.hek, v => { a.hek = v; })), alan('Kritik kaçtan başlar', sayi(a.krit, v => { a.krit = v; }, 2, 20)), alan('Hasar zarı en az', sayi(a.min, v => { a.min = v; }, 1, 6)))), sil(k.sal, i))),
+      el('details', {}, el('summary', {}, 'Ek ayarlar'), el('div', { className: 'izgara2' }, alan('İsabet eki (+1 silah)', sayi(a.ek, v => { a.ek = v; })), alan('Hasar eki', sayi(a.hek, v => { a.hek = v; })), alan('Kritik kaçtan başlar', sayi(a.krit, v => { a.krit = v; }, 2, 20)), alan('Hasar zarı en az', sayi(a.min, v => { a.min = v; }, 1, 6)), alan('Hedef kurtarma atıyorsa', kutu(a.kurt || '', v => { a.kurt = v; }, { placeholder: 'DEX DC 13', maxLength: 20 })))), sil(k.sal, i))),
     el('button', { className: 'iki', onclick: () => { k.sal.push({ ad: '', stat: 'STR', us: true, ek: 0, zar: '1d8', hs: true, hek: 0, tur: '', krit: 20, min: 1 }); formCiz(); } }, '+ Silah ya da büyü'),
     alan('Büyü statı', secim(k.buyu, statlar('Büyü yok'), v => { k.buyu = v; })),
     el('h2', {}, 'Özel düğmeler'), el('small', {}, 'Özel yetenek ve alt sınıf için. Zara STR, DEX, CON, INT, WIS, CHA, PB ve SV (seviye) yazabilirsin: 1d10+SV ya da 1d20+CHA+PB.'),
@@ -97,6 +98,18 @@ const bitir = dene(async () => {
   await kaydet(k, taslak.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); kapat(); soyle(`${k.ad} kaydedildi`, 'SUCCESS');
 });
 
+// ---- D&D Beyond kagidi. Ayni adli karakter varsa yenilenir, yoksa yeni acilir.
+const kagitAl = dene(async dosya => {
+  if (!dosya) return; if (taslak) throw new Error('Önce düzenlemeyi kaydet ya da vazgeç');
+  $('pdfDurum').textContent = 'Kağıt okunuyor...';
+  try {
+    const { oku: pdfOku } = await import(new URL(`pdf.js?v=${SURUM}`, import.meta.url).href), y = await pdfOku(dosya);
+    oda = await OBR.room.getMetadata(); const e = eslesen(hepsi(), y), k = e ? birlestir(e, y) : y;
+    await kaydet(k, !!e?.gizli); oda = await OBR.room.getMetadata(); sec = k.id; yaz('sec', sec); ciz();
+    $('pdfDurum').textContent = e ? `${k.ad} güncellendi: ${fark(e, k)}` : `${k.ad} eklendi, seviye ${k.sv}`; soyle($('pdfDurum').textContent, 'SUCCESS');
+  } catch (x) { $('pdfDurum').textContent = ''; throw x; } finally { $('pdf').value = ''; }
+});
+
 OBR.onReady(async () => {
   dm = await OBR.player.getRole() === 'GM'; oda = await OBR.room.getMetadata(); sec = oku('sec', ''); const a = ayar();
   $('dm').hidden = !dm; $('gizli').checked = dm && !!a.gizli; $('gizli').onchange = e => { ayarla({ gizli: e.target.checked }); };
@@ -106,6 +119,8 @@ OBR.onReady(async () => {
   for (const b of $('ekler').querySelectorAll('button')) b.onclick = () => { $('ek').value = $('ek').value.trim() === b.textContent ? '' : b.textContent; ayarla({ ek: $('ek').value }); };
   $('kritikKutu').onchange = e => { krit = e.target.checked; ciz(); }; $('kim').onchange = e => { sec = e.target.value; yaz('sec', sec); krit = false; ciz(); };
   $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
+  $('pdf').onchange = e => kagitAl(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); $('pdfB').classList.add('ust'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('pdfB').classList.remove('ust'); });
+  addEventListener('drop', e => { e.preventDefault(); $('pdfB').classList.remove('ust'); kagitAl(e.dataTransfer.files[0]); });
   $('kodVer').onclick = () => { $('kod').value = JSON.stringify(duzelt(taslak.k)); $('kod').select(); navigator.clipboard?.writeText($('kod').value).then(() => soyle('Kod kopyalandı', 'SUCCESS'), () => {}); };
   $('kodAl').onclick = dene(() => { let j; try { j = JSON.parse($('kod').value); } catch { throw new Error('Kod okunamadı, tamamını yapıştır'); } const k = duzelt(j); if (!k?.ad) throw new Error('Bu bir karakter kodu değil'); taslak.k = { ...k, id: taslak.k.id }; formCiz(); soyle('Kod yüklendi, şimdi Kaydet\'e bas', 'INFO'); });
   $('zarSec').replaceChildren(...[4, 6, 8, 10, 12, 20, 100].map(d => el('button', { onclick: () => atisYap(() => TARIF.serbest(K(), `1d${d}`)) }, `d${d}`)));

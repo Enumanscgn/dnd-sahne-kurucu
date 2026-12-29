@@ -102,8 +102,8 @@ function goster(r) {
   for (const e of atislar) if (e.bitti) sil(e); atislar = atislar.filter(e => !e.bitti);
   if (ren && !hizli()) try {
     const L = r.zar.slice(0, EN_COK).flatMap(z => z.d === 100 ? [{ b: 10, yuzluk: 1, s: Math.floor((z.s % 100) / 10) || 10, x: z }, { b: 10, birlik: 1, s: z.s % 10 || 10, x: z }] : [{ b: z.d, s: z.s, x: z }]);
-    const boy = L.length > 12 ? .62 : L.length > 5 ? .8 : 1; a.iz = hesapla(L, tohum(r.id), boy); a.zar = L.map((z, i) => { const g = zarYap(z, i && r.tur === 'd20' && z.x.d !== 20 ? '#e8e2d0' : r.renk, boy); g.userData.x = z.x; sahne.add(g); return g; });
-    a.sure = Math.min(SURE - 150, Math.max(1100, a.iz[0].length / FPS * 1000)); a.bas = performance.now();
+    const boy = L.length > 12 ? .62 : L.length > 5 ? .8 : 1; if (L.length) { a.iz = hesapla(L, tohum(r.id), boy); a.zar = L.map((z, i) => { const g = zarYap(z, i && r.tur === 'd20' && z.x.d !== 20 ? '#e8e2d0' : r.renk, boy); g.userData.x = z.x; sahne.add(g); return g; });
+    a.sure = Math.min(SURE - 150, Math.max(1100, a.iz[0].length / FPS * 1000)); a.bas = performance.now(); }
   } catch (e) { console.error(e); sil(a); }
   atislar.push(a); if (!calisiyor) { calisiyor = true; requestAnimationFrame(kare); }
 }

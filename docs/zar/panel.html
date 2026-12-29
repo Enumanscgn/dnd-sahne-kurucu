@@ -13,11 +13,13 @@ select,input:not([type=checkbox]),textarea{background:#00000059;width:100%}selec
 .g{padding:5px 0 5px 8px;border-left:3px solid var(--r);margin-top:5px;font-size:13px;overflow-wrap:anywhere}.g s{opacity:.5}.g.iyi strong{color:#ffc84a}.g.kotu strong{color:#ff8f85}
 .alan{display:block;margin-top:6px}.alan span{display:block;font-size:12px;color:#b9b9c8;margin-bottom:2px}.izgara2 .alan,.izgara3 .alan{display:flex;flex-direction:column;justify-content:flex-end}fieldset{border:1px solid #ffffff26;border-radius:10px;margin:0 0 8px;padding:4px 10px 10px}summary{cursor:pointer;margin-top:8px;font-size:13px;color:#c9c9d8}
 .alt{position:sticky;bottom:-12px;background:#23232f;margin:12px -12px 0;padding:10px 12px;display:flex;gap:6px}.alt button{flex:1}#sil{color:#ff9d94}
+#pdfB{display:block;border:1.5px dashed #ffffff40;border-radius:8px;padding:7px;margin-top:8px;text-align:center;font-size:13px;color:#d5d5e2;cursor:pointer}#pdfB:hover,#pdfB.ust{border-color:#bba9ff;background:#7c5cff33}#pdfB:focus-within{outline:2px solid #bba9ff}#pdfB input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
 </style></head><body><div id="govde" hidden>
 <div id="zarlar">
 <div class="sira"><select id="kim" aria-label="Karakter"></select><button id="duzenle" class="sabitG" title="Karakteri düzenle" aria-label="Karakteri düzenle">✎</button><button class="yeni sabitG" title="Yeni karakter" aria-label="Yeni karakter">+</button></div>
 <div id="dm"><label class="tik"><input type="checkbox" id="gizli">Gizli at (yalnız sen görürsün)</label></div>
-<div id="karsila"><p>Yukarıdan karakterini seç. Listede yoksa bir kere gir, bonuslar hep hesaplanır.</p><button class="yeni birinci genis">Yeni karakter</button></div>
+<div id="karsila"><p>Yukarıdan karakterini seç. Listede yoksa D&amp;D Beyond kağıdının PDF'ini bırak ya da elle gir.</p><button class="yeni birinci genis">Elle gir</button></div>
+<label id="pdfB">D&amp;D Beyond PDF'ini buraya bırak ya da tıkla<input type="file" id="pdf" accept="application/pdf,.pdf"></label><small id="pdfDurum" role="status"></small>
 <div id="yon" role="group" aria-label="Avantaj"><button data-y="-1">Dezavantaj</button><button data-y="0">Normal</button><button data-y="1">Avantaj</button></div>
 <div id="ekler" class="sira"><input id="ek" placeholder="Ek: +1d4" aria-label="Sonraki d20 atışına ek"><button title="Bless, Guidance">+1d4</button><button title="Bardic Inspiration">+1d6</button><button title="Yarım siper gibi ekler">+2</button><label class="tik sabitG" style="margin:0" title="Her d20 atışında kalsın (Bless gibi)"><input type="checkbox" id="sabit">Kalsın</label></div>
 <div id="k"><h2>Saldırı</h2><div id="sal"></div><div id="kritik"><label class="tik"><input type="checkbox" id="kritikKutu">Kritik hasar (zarlar iki kat)</label></div>
@@ -28,4 +30,4 @@ select,input:not([type=checkbox]),textarea{background:#00000059;width:100%}selec
 </div>
 <div id="form" hidden><div id="alanlar"></div><details><summary>Karakter kodu (yedek, taşıma)</summary><textarea id="kod" rows="4" aria-label="Karakter kodu" placeholder="Kodu buraya yapıştır"></textarea><div class="sira" style="margin-top:6px"><button id="kodVer">Kodu kopyala</button><button id="kodAl">Koddan doldur</button></div></details><button id="sil" class="genis">Karakteri sil</button>
 <div class="alt"><button id="vazgec">Vazgeç</button><button id="kaydet" class="birinci">Kaydet</button></div></div>
-</div><script type="module" src="panel.js?v=1798502879"></script></body></html>
+</div><script type="module" src="panel.js?v=1798503428"></script></body></html>

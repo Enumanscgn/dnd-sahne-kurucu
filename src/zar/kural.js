@@ -31,8 +31,11 @@ export function duzelt(h) {
     buyu: STAT.includes(h.buyu) ? h.buyu : '', kurEk: tam(h.kurEk), iniEk: tam(h.iniEk), sans: !!h.sans,
     sal: dizi(h.sal).slice(0, 12).map(a => ({
       ad: yazi(a?.ad), stat: STAT.includes(a?.stat) ? a.stat : '', us: a?.us !== false, ek: tam(a?.ek), zar: yazi(a?.zar, 60),
-      hs: a?.hs !== false, hek: tam(a?.hek), tur: yazi(a?.tur, 20), krit: tam(a?.krit, 20, 2, 20), min: tam(a?.min, 1, 1, 6) })),
+      hs: a?.hs !== false, hek: tam(a?.hek), tur: yazi(a?.tur, 20), krit: tam(a?.krit, 20, 2, 20), min: tam(a?.min, 1, 1, 6), ...(a?.kurt ? { kurt: yazi(a.kurt, 20) } : {}), ...(a?.pdf ? { pdf: true } : {}) })),
     ozel: dizi(h.ozel).slice(0, 16).map(o => ({ ad: yazi(o?.ad), zar: yazi(o?.zar, 60), tur: ['d20', 'hasar', 'diger'].includes(o?.tur) ? o.tur : 'diger' })) };
+  if (h.kag) r.kag = yazi(h.kag); // D&D Beyond'daki adi
+  const ekler = (o, L) => Object.fromEntries(L.map(x => [x, tam(o?.[x])]).filter(x => x[1])), bek = ekler(h.bek, BECERI.map(x => x[0])), kek = ekler(h.kek, STAT);
+  if (Object.keys(bek).length) r.bek = bek; if (Object.keys(kek).length) r.kek = kek;
   for (const [b] of BECERI) if ([.5, 1, 2].includes(h.bec?.[b])) r.bec[b] = h.bec[b];
   return r;
 }
@@ -63,19 +66,19 @@ const d20 = (...sabit) => [{ n: 1, d: 20, yon: 1 }, ...sabit.filter(x => x.sabit
 const S = (sabit, ad) => ({ sabit, ad });
 export const TARIF = {
   stat: (k, s) => ({ ne: `${s} kontrolü`, tur: 'd20', t: d20(S(mod(k.stat[s]), s)) }),
-  kurtarma: (k, s) => ({ ne: `${s} kurtarma`, tur: 'd20', t: d20(S(mod(k.stat[s]), s), S(k.kur.includes(s) ? pb(k.sv) : 0, 'PB'), S(k.kurEk, 'Ek')) }),
-  beceri: (k, b) => { const [ad, s] = BECERI.find(x => x[0] === b); return { ne: ad, tur: 'd20', t: d20(S(mod(k.stat[s]), s), S(Math.floor(pb(k.sv) * (k.bec[ad] || 0)), 'PB')) }; },
+  kurtarma: (k, s) => ({ ne: `${s} kurtarma`, tur: 'd20', t: d20(S(mod(k.stat[s]), s), S(k.kur.includes(s) ? pb(k.sv) : 0, 'PB'), S(k.kurEk + (k.kek?.[s] || 0), 'Ek')) }),
+  beceri: (k, b) => { const [ad, s] = BECERI.find(x => x[0] === b); return { ne: ad, tur: 'd20', t: d20(S(mod(k.stat[s]), s), S(Math.floor(pb(k.sv) * (k.bec[ad] || 0)), 'PB'), S(k.bek?.[ad] || 0, 'Ek')) }; },
   inisiyatif: k => ({ ne: 'Initiative', tur: 'd20', t: d20(S(mod(k.stat.DEX), 'DEX'), S(k.iniEk, 'Ek')) }),
   olum: k => ({ ne: 'Ölüm zarı', tur: 'd20', olum: true, t: d20(S(k.kurEk, 'Ek')) }),
   buyu: k => ({ ne: 'Büyü saldırısı', tur: 'd20', saldiri: true, krit: 20, t: d20(S(mod(k.stat[k.buyu]), k.buyu), S(pb(k.sv), 'PB')) }),
   saldiri: (k, a) => ({ ne: a.ad, tur: 'd20', saldiri: true, krit: a.krit, t: d20(S(a.stat ? mod(k.stat[a.stat]) : 0, a.stat), S(a.us ? pb(k.sv) : 0, 'PB'), S(a.ek, 'Ek')) }),
-  hasar: (k, a) => ({ ne: `${a.ad} hasarı`, tur: 'hasar', alt: a.tur, min: a.min, t: [...coz(a.zar, k), S(a.hs && a.stat ? mod(k.stat[a.stat]) : 0, a.stat), S(a.hek, 'Ek')].filter(x => x.d || x.sabit) }),
+  hasar: (k, a) => ({ ne: `${a.ad} hasarı`, tur: a.kurt ? 'diger' : 'hasar', alt: a.tur, min: a.min, t: [...coz(a.zar, k), S(a.hs && a.stat ? mod(k.stat[a.stat]) : 0, a.stat), S(a.hek, 'Ek')].filter(x => x.d || x.sabit) }),
   ozel: (k, o) => ({ ne: o.ad, tur: o.tur, t: coz(o.zar, k) }),
   serbest: (k, z) => { const t = coz(z, k), tek = t.filter(x => x.d); return { ne: z.trim(), tur: tek.length === 1 && tek[0].n === 1 && tek[0].d === 20 && tek[0].yon === 1 ? 'd20' : 'diger', t }; } };
 export const buyuDC = k => 8 + mod(k.stat[k.buyu]) + pb(k.sv);
 export const bonus = t => t.t.reduce((a, x) => a + (x.sabit || 0), 0);
 // Dugmede gorunecek hasar: 1d8+3
-export const kisa = t => { const z = t.t.filter(x => x.d).map((x, i) => (x.yon < 0 ? '−' : i ? '+' : '') + `${x.n}d${x.d}`).join(''), b = bonus(t); return z + (b ? isaret(b) : ''); };
+export const kisa = t => { const z = t.t.filter(x => x.d).map((x, i) => (x.yon < 0 ? '−' : i ? '+' : '') + `${x.n}d${x.d}`).join(''), b = bonus(t); return z ? z + (b ? isaret(b) : '') : String(Math.max(0, b)); };
 
 export function rasgele(d) { // yanli olmayan 1..d
   const ust = Math.floor(2 ** 32 / d) * d, b = new Uint32Array(1); do crypto.getRandomValues(b); while (b[0] >= ust); return b[0] % d + 1;

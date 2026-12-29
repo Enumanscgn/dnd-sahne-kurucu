@@ -2,8 +2,7 @@
 import * as T from 'three';
 import { zarYap, birak } from './govde.js';
 import { orman, filiz } from './orman.js';
-import { ay, suikast, golge, gul, kanat, kanatAc, duman } from './tema-perde.js';
-import { poz, gelis, GEL, YUZ } from './suikastci.js';
+import { ay, golgeTut, golge, gul, kanat, kanatAc, duman } from './tema-perde.js';
 const R = Math.random, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yum = x => x * x * (3 - 2 * x), v = new T.Vector3(), w2 = new T.Vector3(), q = new T.Quaternion(), sec = L => L[R() * L.length | 0];
 const YESIL = ['#2f7d1e', '#4b9a2a', '#1f5f1c', '#6fae35'], KURU = ['#8a4a1c', '#a8652a', '#5e3416', '#94702c'], GUL = ['#a30d2c', '#c42348', '#7d0a22', '#d8506c'], SOLUK = ['#4a2530', '#5f3a3c', '#38222a'];
 const tozat = (S, p, b, n, h, renk, a = .2) => { for (let i = 0; i < n; i++) { const y = R() * 6.28; S.yon(Math.cos(y) * h * (.3 + R()), Math.sin(y) * h * (.3 + R()) + .2, R() * .5, v); S.toz.ekle({ x: p.x + v.x * .1, y: p.y + v.y * .1, z: p.z + v.z * .1, vx: v.x, vy: v.y, vz: v.z, s: .92, b: b * .55, by: b * 1.2, o: .4 + R() * .4, a, toz: true, renk: Array.isArray(renk) ? sec(renk) : renk }); } };
@@ -61,21 +60,20 @@ export const TEMALI = {
         if (t > .45 && t < 2 && R() < .85) for (let i = 0; i < 2; i++) { S.yon((R() - .5) * 1.3 * b, (-.45 - R() * .4) * b, b * .75, v); const d = { x: m.x + v.x, y: m.y + v.y, z: m.z + v.z }; S.yon((R() - .5) * .4, -1.4 - R() * 2.6, 0, v); S.toz.ekle({ ...d, vx: v.x, vy: v.y, vz: v.z, s: 1.014, b: .06 + R() * .1, o: .3 + R() * .35, a: 1, toz: true, renk: sec(['#6d0510', '#8e0a16', '#4a0309']) }); } }; },
     cik3(S, a, z, p, b) { if (R() < .5) tozat(S, p, b, 1, 1.4, '#3a0509', .2); if (a.ozel >= 0 && R() < .1) this.yarasa(S, p, b * .7, 1, 0); } },
 
-  // 7. Golge Hanceri: havada kaybolur, yapragin ustunde golgeden cikar. 20'de karanlikta iki goz acilir, golgeden bir kapuson belirir, sonra ekrana dogru gelip dagilir. 1'de duman olur, geriye saplanmis bir hancer kalir
-  7: { hazir: () => [suikast(), golge(), hancer()], cik: 560, sarj: 400, dus: 110,
+  // 7. Golge Hanceri: havada kaybolur, yapragin ustunde golgeden cikar. 20'de karanlikta iki goz acilir, yerden sivri tepeli bir golge tuter, ekrana dogru gelip dagilir. 1'de duman olur, geriye saplanmis bir hancer kalir
+  7: { hazir: () => [golgeTut(), golge(), hancer()], cik: 560, sarj: 400, dus: 110,
     is(S, p, b, n, h, a = .3) { tozat(S, p, b, n, h, ['#07090d', '#0f131a', '#1a212c'], a); },
     carp(S, a, c, z, k) { yerToz(S, c, z.boy, Math.min(7, Math.round(c.g * .6)) * k, '#12151b', .2); if (c.g > 6) for (let i = 0; i < 5 * k; i++) { const y = R() * 6.28, h = 3 + R() * 5; S.kiv.ekle({ x: c.x, y: .1, z: c.z, vx: Math.cos(y) * h, vy: 1 + R() * 2.5, vz: Math.sin(y) * h, g: new T.Vector3(0, -14, 0), s: .95, o: .12 + R() * .18, k: .012, u: .05, ak: .7, renk: '#a6d6e8' }); } },
     iz(S, a, z, p) { S.toz.ekle({ x: p.x, y: p.y, z: p.z, vx: (R() - .5) * .4, vy: .12, vz: (R() - .5) * .4, b: z.boy * 1.5, by: z.boy * .6, o: .28 + R() * .22, a: .3, toz: true, renk: '#06080c' }); },
     kare(S, a, z, U, w, kon, dt, p) { if (kon > 0 || w <= 0) return; const e = yum(ara(.03, .24, w)) * (1 - yum(ara(.74, .97, w))); U.uEri.value = e * 1.15; z.golge = 1 - e; for (const y of z.g.userData.yazilar) y.opacity = (z.x.b ? 1 - w * .45 : 1) * (1 - ara(.25, .6, e)); z.g.children[0].visible = e < .99; z.g.children[0].castShadow = e < .2; if (e > .02 && e < .985) this.is(S, p, z.g.scale.x * 1.9, z.asil ? 5 : 2, 1.7, .5); },
     indi(S, a, z, p, bas) { this.is(S, p, z.olcek, bas ? 12 : 6, 4, .34); S.sars = Math.max(S.sars, bas ? 3 : 1); },
-    dolu(S, a, z, sj, U) { U.uIsik.value = sj * .35; if (sj <= 0) return; const m = z.g.position, b = z.g.scale.x, V = perdeKoy(S, a, z, 'suikast', suikast, m, b, -.42 * (1 - sj) - .001).material.uniforms; V.uDur.value.set(.6, 0, 0, 0); V.uGoz.value = yum(ara(.42, .7, sj)) * (1 - .9 * Math.exp(-(((sj - .82) / .045) ** 2))); // gozler acilir, bir kez kirpar
+    dolu(S, a, z, sj, U) { U.uIsik.value = sj * .35; if (sj <= 0) return; const m = z.g.position, b = z.g.scale.x; perdeKoy(S, a, z, 'tut', golgeTut, m, b, -.42 * (1 - sj) - .001);
       if (R() < .8) { S.yon((R() - .5) * 11, (R() - .3) * 7, -.5, v); S.toz.ekle({ x: m.x + v.x, y: m.y + v.y, z: m.z + v.z, vx: -v.x * .9, vy: -v.y * .9, vz: 0, s: 1, b: .7, by: .9, o: .5, a: .22, toz: true, renk: '#06080c' }); } },
-    yirmi(S, a, z, o) { const U = z.g.userData.U; let k = 0;
-      o.f = (t, dt, m, b, cik) => { U.uIsik.value = (.08 + .5 * Math.exp(-t * 6) + (t > GEL + .5 ? .9 * Math.exp(-(t - GEL - .5) * 2.2) : 0)) * (1 - cik); kork(z, .9 + (t > GEL + .5 ? 1.2 * Math.exp(-(t - GEL - .5) * 1.6) : 0), .3); if (t > GEL + 1.18) { if (a.suikast) a.suikast.visible = false; return; }
-        const [, egim, x, ol] = poz(t), { yakin, dag, on } = gelis(t), P = perdeKoy(S, a, z, 'suikast', suikast, m, b, t, cik), V = P.material.uniforms; V.uDur.value.set(ol, x, 0, ara(-.02, .2, t)); V.uBas.value = egim * Math.PI / 180; V.uGoz.value = (1 + .8 * ara(GEL - .1, GEL + .2, t)) * (1 - yum(ara(GEL + .48, GEL + .64, t))) * (1 - .9 * Math.exp(-(((t - GEL + .18) / .05) ** 2))); // atilmadan hemen once goz kirpar
-        V.uYakin.value = yakin; V.uDag.value = dag; V.uOn.value = on; if (yakin > 1.001) { P.scale.multiplyScalar(yakin); P.position.addScaledVector(S.ust, b * YUZ * (1 - yakin)); P.renderOrder = 4; P.material.depthTest = false; }
-        if (!k) { k = 1; S.sars = 5; this.is(S, m, b * 1.4, 14, 6, .4); }
-        if (k === 1 && t > GEL) { k = 2; S.sars = 4; } }; },
+    yirmi(S, a, z, o) { const U = z.g.userData.U, GEL = 1.25, SON = GEL + 1.2; let k = 0;
+      o.f = (t, dt, m, b, cik) => { U.uIsik.value = (.08 + .4 * Math.exp(-t * 6)) * (1 - cik); kork(z, .9 + .8 * yum(ara(GEL + .4, SON, t)), .3); if (t > SON) { if (a.tut) a.tut.visible = false; return; }
+        if (!k) { k = 1; S.sars = 3; this.is(S, m, b * 1.4, 10, 5, .34); }
+        const yakin = 1 / (1 - .86 * ara(GEL, GEL + .8, t) ** 1.6), P = perdeKoy(S, a, z, 'tut', golgeTut, m, b, t, cik), V = P.material.uniforms; V.uCikis.value = 1 - (1 - ara(0, .7, t)) ** 2.4; V.uGoz.value = yum(ara(.34, .6, t)) * (1 - yum(ara(GEL + .3, GEL + .6, t))); V.uYakin.value = yakin; V.uDag.value = ara(GEL + .42, SON, t); V.uOn.value = yum(ara(GEL + .2, GEL + .5, t));
+        if (yakin > 1.001) { P.scale.multiplyScalar(yakin); P.position.addScaledVector(S.ust, b * 2.6 * (1 - yakin)); P.renderOrder = 4; P.material.depthTest = false; } }; },
     bir(S, a, z, o) { const U = z.g.userData.U, H = hancer(), don = new T.Quaternion(); let k = 0; H.visible = false; S.ekle(H); a.cop.push(H); const yer = new T.Vector3();
       o.f = (t, dt, m, b, cik) => { // zar titrer, yukaridan bir hancer iner, zar dumana karisir
         if (t < .5) { z.g.position.addScaledVector(S.sag, Math.sin(t * 85) * .03 * b * t * 2); if (R() < .4) this.is(S, m, b, 1, 1.4, .25); return; }

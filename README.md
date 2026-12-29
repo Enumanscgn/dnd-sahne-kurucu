@@ -26,7 +26,7 @@ Eklenti adresi: `https://enumanscgn.github.io/dnd-sahne-kurucu/zar/manifest.json
 - `kagit.js`, `pdf.js`: D&D Beyond'un resmi "Export to PDF" dosyasını tarayıcıda okur, dosya hiçbir yere gönderilmez. Aynı adlı karakter yenilenir, elle eklenen düğme ve silahlar kalır. D&D Beyond sunucusuna istek atılmaz: resmi API yok, kullanım şartları izinsiz veri çekmeyi yasaklıyor.
 
 - Zar sahnesi: `fizik.js` atışı önceden hesaplar, `govde.js` zarın gövdesi ve malzemesi, `parcacik.js` kıvılcım ve toz. Panel ile kağıdın ortak görünüşü `docs/zar/tema.css`.
-- `pencere.js` Karakter Kağıdı: taşınan, büyüyen, yakınlaşan Owlbear penceresi. Aynı adla yeniden açılan popover taşınır, içi yenilenmez. Yeri, boyu ve yakınlığı tarayıcıda kalır.
+- `pencere.js` Karakter Kağıdı: taşınan, büyüyen, yakınlaşan Owlbear penceresi. Aynı adla yeniden açılan popover taşınır, içi yenilenmez. Yeri, boyu ve yakınlığı tarayıcıda kalır. Owlbear popover'ları (z 1300) her zaman modal'ın (z 1299) üstünde çizer. Bu yüzden zar sahnesi pencerelerin yerini `hat()` üzerinden sorar ve zarı boş yere düşürür (`kural.js` içindeki `bosYer`), yer yoksa kağıt atış süresince solar.
 - `paylas.js`: kağıdın uzun metinleri 16 kB'lık odaya sığmaz. Oyuncunun tarayıcısında durur, odada yalnız özeti (`kv`) ve sahibi (`shp`) yazar. DM'in tarayıcısı eksik kağıdı yayın kanalından ister. Kağıdı yalnız sahibi ve DM'in arayüzü gösterir, bu bir görünüş kuralıdır, şifreleme değildir.
 - `docs/zar/buyu.json`: SRD 5.2.1 büyü metinleri, `arac/buyu.py` ile üretilir.
 

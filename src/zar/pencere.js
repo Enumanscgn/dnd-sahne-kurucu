@@ -109,7 +109,9 @@ function ciz() {
 }
 
 // ---- pencere: yer, boy, yakinlik
-const sakla = o => { yer = { ...yer, ...o }; yaz('pencere/' + id, { ...oku('pencere/' + id, {}), ...o }); };
+const soz = r => h?.postMessage({ pencere: id, r }), yerSoyle = () => soz([yer.x, yer.y, yer.kucuk ? 280 : yer.w, yer.kucuk ? 48 : yer.h]); // zar sahnesi bos yer secsin diye
+let solgun; const sol = v => { clearTimeout(solgun); document.documentElement.classList.toggle('solgun', v); if (v) solgun = setTimeout(sol, 8000, false); };
+const sakla = o => { yer = { ...yer, ...o }; yerSoyle(); yaz('pencere/' + id, { ...oku('pencere/' + id, {}), ...o }); };
 function yakinlas(z) { z = Math.round(Math.min(2, Math.max(.6, z)) * 20) / 20; sakla({ z }); $('sayfa').style.zoom = z; $('oranY').textContent = Math.round(z * 100) + '%'; if (k && B.dataset.duzen !== duzenAl()) ciz(); }
 function surukle(e, f, bitti) { // imlec pencerenin disina ciksa da izle
   const t = e.currentTarget; t.setPointerCapture(e.pointerId); const m = x => f(x), u = x => { t.removeEventListener('pointermove', m); t.removeEventListener('pointerup', u); t.removeEventListener('pointercancel', u); bitti(x); }; t.addEventListener('pointermove', m); t.addEventListener('pointerup', u); t.addEventListener('pointercancel', u);
@@ -118,7 +120,7 @@ function pencere() {
   B.classList.toggle('kucuk', !!yer.kucuk); yakinlas(yer.z);
   $('bar').onpointerdown = e => {
     if (e.button || e.target.closest('button,output')) return; const b = { sx: e.screenX, sy: e.screenY, cx: e.clientX, cy: e.clientY, x: yer.x, y: yer.y }; let oran = 0, son = 0, hedef = null, zaman; $('bar').classList.add('tut');
-    const git = () => { son = Date.now(); clearTimeout(zaman); zaman = 0; if (hedef) pencereAc(id, hedef).then(y => { yer = { ...yer, x: y.x, y: y.y }; }); };
+    const git = () => { son = Date.now(); clearTimeout(zaman); zaman = 0; if (hedef) pencereAc(id, hedef).then(y => { yer = { ...yer, x: y.x, y: y.y }; yerSoyle(); }); };
     surukle(e, x => {
       const dx = x.screenX - b.sx, dy = x.screenY - b.sy, u = Math.hypot(dx, dy); if (!oran) { if (u < 10) return; const o = Math.hypot(x.clientX - b.cx, x.clientY - b.cy) / u; oran = 1 / [.5, .67, .75, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3].reduce((p, q) => Math.abs(1 / q - o) < Math.abs(1 / p - o) ? q : p); }
       hedef = { x: b.x + dx * oran, y: b.y + dy * oran }; if (Date.now() - son > 30) git(); else zaman ||= setTimeout(git, 30);
@@ -131,5 +133,5 @@ function pencere() {
 }
 OBR.onReady(async () => {
   yer = { z: 1, ...oku('pencere/' + id, {}) }; sekme = oku('sekme/' + id, 'aks'); h = hat(); [dm, ben, oda] = await Promise.all([OBR.player.getRole().then(r => r === 'GM'), OBR.player.getId(), OBR.room.getMetadata()]); gizli = dm && !!ayar().gizli;
-  pencere(); ciz(); OBR.room.onMetadataChange(m => { const e = JSON.stringify(oda[ONEK + id]); oda = m; if (JSON.stringify(m[ONEK + id]) !== e) ciz(); }); h.onmessage = ({ data }) => { if (data?.kagit === id) ciz(); };
+  pencere(); ciz(); OBR.room.onMetadataChange(m => { const e = JSON.stringify(oda[ONEK + id]); oda = m; if (JSON.stringify(m[ONEK + id]) !== e) ciz(); }); h.onmessage = ({ data }) => { if (data?.kagit === id) ciz(); if (data === 'nerede') yerSoyle(); if (data?.sol === false) sol(false); if (data?.sol?.length) { const [a, b, c, e] = data.sol; sol(yer.x < c && yer.x + yer.w > a && yer.y < e && yer.y + yer.h > b && !yer.kucuk); } }; addEventListener('pagehide', () => soz(null));
 });

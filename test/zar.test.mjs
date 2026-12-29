@@ -1,5 +1,5 @@
 import test from 'node:test'; import A from 'node:assert/strict';
-import { at, coz, TARIF, duzelt, pb, mod, yenidenAt, yaziya, gecerli, rasgele, kritikMi, kisa, bonus, buyuDC } from '../src/zar/kural.js';
+import { at, coz, TARIF, duzelt, pb, mod, yenidenAt, yaziya, gecerli, rasgele, kritikMi, kisa, bonus, buyuDC, bosYer } from '../src/zar/kural.js';
 const sira = (...a) => () => a.shift();
 const K = duzelt({ ad: 'Deneme', sv: 1, stat: { STR: 16, DEX: 14, WIS: 8 }, kur: ['STR'], bec: { Athletics: 1, Stealth: 2, Perception: .5 }, buyu: 'WIS',
   sal: [{ ad: 'Kılıç', stat: 'STR', zar: '1d8', tur: 'Slashing' }, { ad: 'Balta', stat: 'STR', zar: '2d6', min: 3, krit: 19 }] });
@@ -21,3 +21,14 @@ test('ilham', () => { const t = TARIF.stat(K, 'DEX'); let r = yenidenAt(at(t, K,
 test('ifade hataları', () => { for (const x of ['', '1d7', '99d6', 'abc', '1d6++2', '0d6', '1d6*2']) A.throws(() => coz(x, K)); A.equal(coz('d20 + str - 1', K).length, 3); });
 test('bozuk veri', () => { A.equal(duzelt(null), null); A.equal(duzelt({ id: '<b>', sal: 5, renk: 'red' }).sal.length, 0); A.ok(!gecerli({})); A.ok(!gecerli({ ...at(TARIF.olum(K), K), zar: [{ d: 20, s: 99 }] })); });
 test('zar adil', () => { const c = Array(21).fill(0); for (let i = 0; i < 2e5; i++) c[rasgele(20)]++; A.equal(c[0], 0); const x2 = c.slice(1).reduce((a, n) => a + (n - 1e4) ** 2 / 1e4, 0); A.ok(x2 < 50, 'ki kare ' + x2); });
+
+test('zar, karakter kagidinin ortmedigi yere duser', () => {
+  const W = 1440, H = 706, g = 340, y = 330;
+  A.deepEqual(bosYer([], W, H, g, y), [0, 0, W, H]);
+  A.deepEqual(bosYer([[16, 60, 370, 505]], W, H, g, y), [0, 0, W, H], 'orta bossa zar ortada kalir');
+  A.deepEqual(bosYer([[624, 115, 600, 450]], W, H, g, y), [0, 0, 624, H], 'kagit sagdaysa sola');
+  A.deepEqual(bosYer([[4, 60, 860, 616]], W, H, g, y), [864, 0, W, H], 'kagit soldaysa saga');
+  A.deepEqual(bosYer([[4, 60, 600, 600], [700, 60, 390, 600]], W, H, g, y), [1090, 0, W, H], 'iki kagit');
+  A.deepEqual(bosYer([[4, 340, 1430, 360]], W, H, g, y), [0, 0, W, 340], 'altta genis kagit');
+  A.equal(bosYer([[200, 60, 1000, 616]], W, H, g, y), null, 'yer yoksa kagit solar');
+});

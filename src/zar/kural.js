@@ -146,3 +146,10 @@ export function formul(r, hepsi) {
   const b = r.sabit.reduce((a, x) => a + x[1], 0), L = r.zar.filter(z => !z.b).map(z => z.y * (z.g || z.s)), p = [], isr = n => (p.length ? (n < 0 ? ' − ' : ' + ') : n < 0 ? '−' : '') + Math.abs(n);
   if (L.length > 4 && !hepsi) p.push(isr(L.reduce((a, x) => a + x, 0))); else for (const n of L) p.push(isr(n)); if (b) p.push(isr(b)); return p.length > 1 ? p.join('') : '';
 }
+// Ekranda pencerelerin ortmedigi, en az g x y boyunda yer: [x0, y0, x1, y1]. Orta bos ise ekranin tamami, hic yer yoksa null
+export function bosYer(E, W, H, g, y) {
+  const bos = (a, b, c, d) => E.every(([x, z, w, h]) => x >= c || x + w <= a || z >= d || z + h <= b); if (bos((W - g) / 2, H - y, (W + g) / 2, H)) return [0, 0, W, H];
+  const sinir = (n, i) => [...new Set([0, n, ...E.flatMap(e => [e[i], e[i] + e[i + 2]])])].filter(v => v >= 0 && v <= n), X = sinir(W, 0), Y = sinir(H, 1); let en = null, puan = -Infinity;
+  for (const a of X) for (const c of X) if (c - a >= g) for (const b of Y) for (const d of Y) if (d - b >= y && bos(a, b, c, d)) { const p = Math.min(c - a, 760) * (d - b) - 120 * Math.abs((a + c - W) / 2); if (p > puan) { puan = p; en = [a, b, c, d]; } }
+  return en;
+}

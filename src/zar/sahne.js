@@ -5,13 +5,13 @@ import * as T from 'three';
 import { FPS, hesapla, tohum } from './fizik.js';
 import { zarYap, birak, solukluk } from './govde.js';
 import { parcaciklar } from './parcacik.js';
-import { formul } from './kural.js';
+import { formul, bosYer } from './kural.js';
 import { hat, oku } from './depo.js';
 const EN_COK = 24, KAL = 3400, BOS = 25000, // sahne bir sure acik bekler, sonraki zar beklemeden atilsin
   HIZ = 1.12, $ = i => document.getElementById(i);
 const hizli = () => oku('ayar', {}).hizli || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yumusak = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2, geri = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
-let ren, sahne, kam, toz, simsek, atislar = [], taze = false, sonra, calisiyor = false, onceki = 0, oran = 1.75, yavas = 0, h;
+let ren, sahne, kam, toz, simsek, atislar = [], sonra, calisiyor = false, onceki = 0, oran = 1.75, yavas = 0, h;
 
 // Yansimalar icin kucuk bir oda: ustte sicak pencere, yanlarda soguk seritler
 function ortam() {
@@ -48,7 +48,7 @@ function kur3B() {
   const y = new T.Mesh(new T.PlaneGeometry(80, 60), new T.ShadowMaterial({ opacity: .42 })); y.rotation.x = -Math.PI / 2; y.receiveShadow = true; sahne.add(y);
   toz = parcaciklar(sahne); boyut(); addEventListener('resize', boyut);
 }
-function boyut() { oran = Math.min(devicePixelRatio, oran); ren.setPixelRatio(oran); ren.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; const H = Math.max(11, 15.5 / kam.aspect); kam.position.set(0, H / 2 / Math.tan(Math.PI * 13 / 180), 6.5); kam.lookAt(0, 0, 1.1); kam.updateProjectionMatrix(); kam.updateMatrixWorld(); toz.m.uniforms.uOlcek.value = innerHeight * oran; }
+function boyut() { kam.clearViewOffset(); oran = Math.min(devicePixelRatio, oran); ren.setPixelRatio(oran); ren.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; const H = Math.max(11, 15.5 / kam.aspect); kam.position.set(0, H / 2 / Math.tan(Math.PI * 13 / 180), 6.5); kam.lookAt(0, 0, 1.1); kam.updateProjectionMatrix(); kam.updateMatrixWorld(); toz.m.uniforms.uOlcek.value = innerHeight * oran; }
 
 // ---- yazi
 const e = (t, c, ...i) => { const x = document.createElement(t); if (c) x.className = c; x.append(...i); return x; };
@@ -56,6 +56,15 @@ function kart(r, uc) {
   const k = e('div', 'kart' + (r.isik > 0 || r.krit ? ' iyi' : r.isik < 0 ? ' kotu' : '')), yer = e('div', 'yer'), t = e('strong', 'toplam', ' '), y = e('div', 'yazi', e('div', 'ad', r.kim ? e('span', 'kim', r.kim) : '', e('span', 'ne', r.ne + (r.krit ? ', kritik' : ''))), t, e('div', 'cizgi'), e('div', 'formul', formul(r, !uc) || '\u00a0'));
   if (r.son) y.append(e('div', 'son', r.son.replace('!', ''))); if (r.notlar.length || r.gizli) y.append(e('div', 'not', [...r.notlar, r.gizli ? 'yalnız sen görüyorsun' : ''].filter(Boolean).join(', ')));
   k.append(yer, y); $('kartlar').append(k); return { k, yer, t };
+}
+
+// ---- bos yer: Owlbear pencereleri (karakter kagidi) hep bu sahnenin ustunde cizilir. Zar arkada kalmasin diye bos yere duser, yer yoksa kagit kisa sure solar
+const engel = new Map(), sor = () => { engel.clear(); h.postMessage('nerede'); };
+const pencereDinle = ({ data }) => { if (data?.pencere) data.r ? engel.set(data.pencere, data.r) : engel.delete(data.pencere); };
+function yerlestir(k) {
+  const W = innerWidth, H = innerHeight, K = k.getBoundingClientRect(), g = Math.max(300, K.width + 24), y = Math.min(H, K.height + 24), a = bosYer([...engel.values()], W, H, g, y), s = $('kartlar').style, [x0, y0, x1, y1] = a || [0, 0, W, H];
+  s.left = x0 + 'px'; s.right = W - x1 + 'px'; s.bottom = y1 < H ? H - y1 + 8 + 'px' : '';
+  if (ren) { kam.setViewOffset(W, H, W / 2 - (x0 + x1) / 2, H / 2 - (y0 + y1) / 2, W, H); kam.updateMatrixWorld(); } if (!a) h.postMessage({ sol: [(W - g) / 2, H * .3, (W + g) / 2, H] });
 }
 
 // ---- atis
@@ -74,7 +83,7 @@ function goster(r) {
     a.carp = F.carp; const son = Math.max(...F.map(f => f.dur)) / FPS * 1000; a.hiz = Math.max(HIZ, son / 1550); a.dur = son / a.hiz; a.git = a.dur + 90; a.var = a.git + 470 + Math.min(220, n * 26); a.bas = performance.now();
   } catch (x) { console.error(x); temizle(a); }
   if (!a.zar.length) { a.yer.remove(); a.git = 0; a.var = 0; }
-  atislar.push(a); if (!calisiyor) { calisiyor = true; onceki = performance.now(); requestAnimationFrame(kare); }
+  if (!atislar.length) yerlestir(a.k); atislar.push(a); if (!calisiyor) { calisiyor = true; onceki = performance.now(); requestAnimationFrame(kare); }
 }
 const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), M = new T.Matrix4(), sag = new T.Vector3(), ust = new T.Vector3(), arka = new T.Vector3(), UZAK = 17;
 // ekrandaki noktanin sahnedeki yeri
@@ -132,13 +141,14 @@ function carpma(a, c) {
 function temizle(a) { for (const z of a.zar) { sahne.remove(z.g, z.gl); birak(z.g); z.gl.material.dispose(); } for (const m of [a.halka, a.dalga]) if (m) { sahne.remove(m); m.material.dispose(); } a.zar = []; }
 function bitir(a) {
   if (a.hal === 3) return; a.hal = 3; a.cik = performance.now(); a.k.classList.add('git');
-  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, taze ? 60 : BOS); } }, 460);
+  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); h.postMessage({ sol: false }); sor(); } }, 460);
 }
 OBR.onReady(async () => {
+  h = hat(); h.onmessage = pencereDinle; sor();
   try {
     await Promise.race([Promise.all(['700 80px Cinzel', '500 20px Cinzel', '400 20px Almendra'].map(f => document.fonts.load(f, '0123ığş'))), new Promise(r => setTimeout(r, 1200))]);
     if (!hizli()) { kur3B(); // ilk atis takilmasin: golgelendiriciler onceden derlenir
       const g = zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false), k = halka(null, null, halkaD, '#fff'); g.position.set(0, 0, 0); sahne.add(g); await ren.compileAsync(sahne, kam); g.scale.setScalar(.001); ren.render(sahne, kam); sahne.remove(g, k); birak(g); }
   } catch (x) { console.error(x); ren = null; }
-  h = hat(); h.onmessage = ({ data }) => { if (data?.v === 1) goster(data); if (data === 'tazele') { taze = true; if (!atislar.length) h.postMessage('bitti'); } }; h.postMessage('hazir'); // tazele: kagit acilinca sahne yeniden acilsin ki zar kagidin ustunde kalsin
+  h.onmessage = m => { pencereDinle(m); if (m.data?.v === 1) goster(m.data); }; h.postMessage('hazir');
 });

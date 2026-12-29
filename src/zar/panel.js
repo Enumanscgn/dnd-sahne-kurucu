@@ -121,7 +121,7 @@ OBR.onReady(async () => {
   for (const b of $('yon').children) b.onclick = () => { yon = +b.dataset.y; ciz(); };
   for (const b of $('ekler').querySelectorAll('button')) b.onclick = () => { $('ek').value = $('ek').value.trim() === b.textContent ? '' : b.textContent; ayarla({ ek: $('ek').value }); };
   $('kritikKutu').onchange = e => { krit = e.target.checked; ciz(); }; $('kim').onchange = e => { sec = e.target.value; yaz('sec', sec); krit = false; ciz(); };
-  $('kagitAc').onclick = dene(() => { hat().postMessage('tazele'); return pencereAc(sec, { kucuk: false }); }); $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
+  $('kagitAc').onclick = dene(async () => { await pencereAc(sec, { kucuk: false }); OBR.action.close(); }); $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
   $('pdf').onchange = e => kagitAl(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('birakiliyor'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('birakiliyor'); });
   addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('birakiliyor'); kagitAl(e.dataTransfer.files[0]); });
   $('kodVer').onclick = () => { $('kod').value = JSON.stringify(duzelt(taslak.k)); $('kod').select(); navigator.clipboard?.writeText($('kod').value).then(() => soyle('Kod kopyalandı', 'SUCCESS'), () => {}); };

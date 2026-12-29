@@ -1,0 +1,9 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Zar</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:Roboto,system-ui,sans-serif;color:#fff}#c{position:fixed;inset:0}
+#kartlar{position:fixed;left:50%;bottom:11vh;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;width:min(92vw,560px)}
+.kart{display:none;background:#17161fee;border-radius:14px;border-bottom:4px solid var(--r);padding:10px 24px 12px;text-align:center;box-shadow:0 8px 30px #0009;max-width:100%}.kart.acik{display:block;animation:gel .22s ease-out}.kart.git{opacity:0;transition:opacity .35s}
+.ust{font-size:15px;color:#d5d5e2}.ust b{color:#fff}.ust i{font-style:normal;font-size:12px;background:#ffffff2b;border-radius:6px;padding:2px 7px;margin-left:8px}
+.orta{font-size:24px;line-height:1.25;overflow-wrap:anywhere}.orta s{opacity:.45}.orta strong{font-size:42px;vertical-align:-4px}.son{font-weight:700;font-size:17px}.alt{font-size:13px;color:#b9b9c8;margin-top:2px}
+.iyi{box-shadow:0 0 0 2px #ffb300,0 0 34px #ffb30088}.iyi strong,.iyi .son{color:#ffc84a}.kotu{box-shadow:0 0 0 2px #d9453b,0 8px 30px #0009}.kotu strong,.kotu .son{color:#ff8f85}
+@keyframes gel{from{transform:translateY(14px) scale(.94);opacity:0}}@media(prefers-reduced-motion:reduce){.kart.acik{animation:none}}
+</style></head><body><canvas id="c"></canvas><div id="kartlar" aria-live="polite"></div><script type="module" src="sahne.js?v=1798502692"></script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Zar Paneli</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{--r:#7c5cff;margin:0;padding:12px;font:14px/1.4 Roboto,system-ui,sans-serif;color:#f1f1f5;background:transparent;scrollbar-width:thin}[hidden]{display:none!important}
+h2{font-size:13px;margin:14px 0 6px;color:#c9c9d8}small{color:#b9b9c8;font-size:12px;display:block}
+button,select,input,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid #ffffff26;background:#ffffff14;padding:7px 9px;min-width:0}button{cursor:pointer}button:hover{background:#ffffff26}
+select,input:not([type=checkbox]),textarea{background:#00000059;width:100%}select option{background:#23232f}input[type=color]{height:34px;padding:3px}input[type=checkbox]{accent-color:#7c5cff;width:16px;height:16px;margin:0;flex:none}
+:focus-visible{outline:2px solid #bba9ff;outline-offset:1px}.birinci{background:#7c5cff;border-color:#7c5cff;font-weight:600}.birinci:hover{background:#8d70ff}.genis{width:100%;margin-top:8px}.kucuk{padding:4px 9px;font-size:12px;margin-top:6px}
+.sira{display:flex;gap:6px;align-items:center}.sira>*{flex:1}.sira>.sabitG{flex:none}#yon{display:flex;margin-top:8px}#yon button{flex:1;border-radius:0}#yon button:first-child{border-radius:8px 0 0 8px}#yon button:last-child{border-radius:0 8px 8px 0}#yon button[aria-pressed=true]{background:#7c5cff;border-color:#7c5cff;font-weight:600}
+#ekler{margin-top:8px}#ekler button{flex:none;padding:7px 8px}.tik{display:flex;gap:7px;align-items:center;margin-top:7px;font-size:13px;cursor:pointer}
+.at{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;width:100%}.at em{font-style:normal;font-weight:700;white-space:nowrap}.at span{overflow-wrap:anywhere;line-height:1.2}.at small{font-size:11px;line-height:1.2}
+.at.ana{border-left:4px solid var(--r)}.at.usta{background:#ffffff24}.at.usta em{color:#cdbfff}.at.krit{background:#8a5a00;border-color:#ffb300}
+#sal,#ozel{display:grid;gap:6px}.cift{display:grid;grid-template-columns:3fr 2fr;gap:6px}.izgara2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.izgara3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#zarSec{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}#zarSec button{padding:7px 0;font-size:13px}
+.g{padding:5px 0 5px 8px;border-left:3px solid var(--r);margin-top:5px;font-size:13px;overflow-wrap:anywhere}.g s{opacity:.5}.g.iyi strong{color:#ffc84a}.g.kotu strong{color:#ff8f85}
+.alan{display:block;margin-top:6px}.alan span{display:block;font-size:12px;color:#b9b9c8;margin-bottom:2px}.izgara2 .alan,.izgara3 .alan{display:flex;flex-direction:column;justify-content:flex-end}fieldset{border:1px solid #ffffff26;border-radius:10px;margin:0 0 8px;padding:4px 10px 10px}summary{cursor:pointer;margin-top:8px;font-size:13px;color:#c9c9d8}
+.alt{position:sticky;bottom:-12px;background:#23232f;margin:12px -12px 0;padding:10px 12px;display:flex;gap:6px}.alt button{flex:1}#sil{color:#ff9d94}
+</style></head><body><div id="govde" hidden>
+<div id="zarlar">
+<div class="sira"><select id="kim" aria-label="Karakter"></select><button id="duzenle" class="sabitG" title="Karakteri düzenle" aria-label="Karakteri düzenle">✎</button><button class="yeni sabitG" title="Yeni karakter" aria-label="Yeni karakter">+</button></div>
+<div id="dm"><label class="tik"><input type="checkbox" id="gizli">Gizli at (yalnız sen görürsün)</label></div>
+<div id="karsila"><p>Yukarıdan karakterini seç. Listede yoksa bir kere gir, bonuslar hep hesaplanır.</p><button class="yeni birinci genis">Yeni karakter</button></div>
+<div id="yon" role="group" aria-label="Avantaj"><button data-y="-1">Dezavantaj</button><button data-y="0">Normal</button><button data-y="1">Avantaj</button></div>
+<div id="ekler" class="sira"><input id="ek" placeholder="Ek: +1d4" aria-label="Sonraki d20 atışına ek"><button title="Bless, Guidance">+1d4</button><button title="Bardic Inspiration">+1d6</button><button title="Yarım siper gibi ekler">+2</button><label class="tik sabitG" style="margin:0" title="Her d20 atışında kalsın (Bless gibi)"><input type="checkbox" id="sabit">Kalsın</label></div>
+<div id="k"><h2>Saldırı</h2><div id="sal"></div><div id="kritik"><label class="tik"><input type="checkbox" id="kritikKutu">Kritik hasar (zarlar iki kat)</label></div>
+<div id="ozelB"><h2>Özel yetenekler</h2><div id="ozel"></div></div><h2>Savaş</h2><div id="cok" class="izgara2"></div><h2>Kurtarma (saving throw)</h2><div id="kur" class="izgara3"></div><h2>Beceriler</h2><div id="bec" class="izgara2"></div><h2>Düz stat kontrolü</h2><div id="stat" class="izgara3"></div></div>
+<h2>Serbest zar</h2><div id="zarSec"></div><div class="sira"><input id="serbest" placeholder="2d6+3" aria-label="Zar ifadesi"><button id="serbestAt" class="sabitG">At</button></div>
+<h2>Son atışlar</h2><button id="ilham" class="genis" style="margin:0" hidden>Heroic Inspiration: son d20'yi yeniden at</button><div id="gecmis"></div>
+<label class="tik" style="margin-top:14px"><input type="checkbox" id="hizli">3 boyutlu zar animasyonu</label>
+</div>
+<div id="form" hidden><div id="alanlar"></div><details><summary>Karakter kodu (yedek, taşıma)</summary><textarea id="kod" rows="4" aria-label="Karakter kodu" placeholder="Kodu buraya yapıştır"></textarea><div class="sira" style="margin-top:6px"><button id="kodVer">Kodu kopyala</button><button id="kodAl">Koddan doldur</button></div></details><button id="sil" class="genis">Karakteri sil</button>
+<div class="alt"><button id="vazgec">Vazgeç</button><button id="kaydet" class="birinci">Kaydet</button></div></div>
+</div><script type="module" src="panel.js?v=1798502692"></script></body></html>

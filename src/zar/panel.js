@@ -1,7 +1,7 @@
 import OBR from '@owlbear-rodeo/sdk';
 import { STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, formul, dokum } from './kural.js';
 import { eslesen, birlestir, fark } from './kagit.js';
-import { ONEK, el, cizim as ciziz, zarIs, isabetB, hasarB, kurtS, dcS, soyle, dene, gonder, pencereAc } from './arayuz.js';
+import { ONEK, el, cizim as ciziz, zarIs, isabetB, hasarB, kurtS, dcS, soyle, dene, gonder, pencereAc, ZAR_TIP, tipim } from './arayuz.js';
 import { ayrintiKoy } from './paylas.js';
 import { oku, yaz, hat, SURE } from './depo.js';
 const $ = i => document.getElementById(i);
@@ -38,6 +38,10 @@ const guvenliKisa = f => { try { return kisa(f()); } catch { return '?'; } };
 // Zar cizimleri: [dis cizgi, ic cizgiler, sayinin y yeri]
 const SEKIL = { 4: ['M20 4L37 34H3z', '', 29], 6: ['M7 7h26v26H7z', '', 24.5], 8: ['M20 2l17 18-17 18L3 20z', 'M3 20h34', 17.5], 10: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5], 12: ['M20 2l13 5 5 13-5 13-13 5-13-5-5-13 5-13z', 'M20 10l10 7-4 12H14l-4-12zM20 2v8m18 10l-8-3m3 16l-7-4M7 33l7-4M2 20l8-3', 25], 20: ['M20 2l16 9v18l-16 9-16-9V11z', 'M20 9l11 18H9zM20 2v7M4 11l16-2 16 2M4 29l5-2-5-16m32 18l-5-2 5-16M9 27l11 11 11-11', 25], 100: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5] };
 const zarSekli = d => { const [a, b, y] = SEKIL[d]; return ciziz('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ciziz('path', { d: a, class: 'dis' }), ciziz('path', { d: b, class: 'ic' }), ciziz('text', { x: 20, y, style: d === 100 ? 'font-size:9.5px' : d > 9 ? 'font-size:11px' : '' }, d === 100 ? '%' : String(d))); };
+
+// Zar secimi: uc zar herkese, dorduncusu yalniz DM'e. Secince yalniz secenin ekraninda bir deneme atisi oynar
+function tipCiz() { $('tipler').replaceChildren(...Object.entries(ZAR_TIP).filter(([t]) => dm || t !== '4').map(([t, ad]) => el('button', { title: `Atışların herkeste ${ad} ile görünür`, onclick: () => tipSec(+t) }, el('img', { src: `doku/zar-${t}.webp`, alt: '', width: 72, height: 72 }), el('span', {}, ad)))); [...$('tipler').children].forEach((b, i) => b.setAttribute('aria-pressed', String(tipim() === i + 1))); $('tipler').classList.toggle('dort', dm); }
+const tipSec = dene(async t => { ayarla({ tip: t }); tipCiz(); if (!ayar().hizli) await gonder({ ...at(TARIF.serbest(null, '1d20')), kim: 'Deneme', ne: ZAR_TIP[t], gizli: true, deneme: true }); });
 
 function ciz() {
   const L = hepsi(), k = K(); if (!k && sec) { sec = ''; yaz('sec', ''); }
@@ -131,5 +135,5 @@ OBR.onReady(async () => {
   $('ilham').onclick = dene(async () => { const r = yenidenAt(sonAtis); if (r) { sonAtis = null; $('ilham').hidden = true; await yolla(r); } });
   OBR.room.onMetadataChange(m => { oda = m; if (!taslak) ciz(); }); OBR.player.onChange(p => { const y = p.role === 'GM'; if (y !== dm) location.reload(); });
   hat().onmessage = ({ data }) => { if (data === 'gecmis') setTimeout(() => { if (!taslak) ciz(); }, (ayar().hizli ? 0 : SURE + 600) + 30); };
-  ciz(); $('govde').hidden = false;
+  tipCiz(); ciz(); $('govde').hidden = false;
 });

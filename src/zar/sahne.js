@@ -3,11 +3,11 @@
 import OBR from '@owlbear-rodeo/sdk';
 import * as T from 'three';
 import { FPS, hesapla, tohum } from './fizik.js';
-import { zarYap, birak, solukluk } from './govde.js';
+import { zarYap, solukluk, birak, MOR } from './govde.js';
 import { parcaciklar, cizgiler } from './parcacik.js';
 import { ortam } from './isik.js';
 import { TIP } from './tipler.js';
-import { DAMGA, alev } from './olay.js';
+import { DAMGA } from './olay.js';
 import { formul, bosYer } from './kural.js';
 import { hat, oku } from './depo.js';
 const EN_COK = 24, KAL = 3400, BOS = 25000, // sahne bir sure acik bekler, sonraki zar beklemeden atilsin
@@ -25,6 +25,8 @@ const S = { sag, ust, arka, sars: 0, get toz() { return toz; }, get kiv() { retu
   yon: (x, y, z, o = new T.Vector3()) => o.set(0, 0, 0).addScaledVector(sag, x).addScaledVector(ust, y).addScaledVector(arka, z),
   parla(p, renk, guc) { simsek.position.copy(p).addScaledVector(arka, 2.4); simsek.color.set(renk); simsek.intensity = guc; },
   isikli(renk) { const m = new T.Mesh(duz, new T.MeshBasicMaterial({ map: isikD, color: renk, transparent: true, depthWrite: false, toneMapped: false, opacity: 0, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.renderOrder = -1; return m; },
+  // perde yazinin onune gecmesin: yapragin ekrandaki yeri
+  kart(m, a) { if (!a.k.classList.contains('acik')) return m.material.uniforms.uKart.value.set(0, 0, -99); const r = a.y.getBoundingClientRect(), k = ren.getPixelRatio(); m.material.uniforms.uKart.value.set(r.left * k, r.right * k, (innerHeight - r.top) * k); },
   koy(m, p, uzak, b, don = 0) { m.position.copy(p).addScaledVector(arka, -uzak); m.quaternion.setFromRotationMatrix(M.makeBasis(sag, ust, arka)); if (don) m.rotateZ(don); m.scale.setScalar(b); } };
 function kur3B() {
   ren = new T.WebGLRenderer({ canvas: $('c'), alpha: true, antialias: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
@@ -42,7 +44,7 @@ const e = (t, c, ...i) => { const x = document.createElement(t); if (c) x.classN
 function kart(r, uc, tip) {
   const iyi = r.isik > 0 || r.krit, k = e('div', `kart t${tip}` + (iyi ? ' iyi' : r.isik < 0 ? ' kotu' : '')), yer = e('div', 'yer'), t = e('strong', 'toplam', ' '), y = e('div', 'yazi', e('div', 'zemin'), e('div', 'ad', r.kim ? e('span', 'kim', r.kim) : '', e('span', 'ne', r.ne + (r.krit ? ', kritik' : ''))), t, e('div', 'cizgi'), e('div', 'formul', formul(r, !uc) || '\u00a0'));
   if (r.son) y.append(e('div', 'son', r.son.replace('!', ''))); if (r.notlar.length || r.gizli) y.append(e('div', 'not', [...r.notlar, r.gizli ? 'yalnız sen görüyorsun' : ''].filter(Boolean).join(', ')));
-  if (iyi) tip === 1 ? y.append(e('i', 'muhur')) : y.insertAdjacentHTML('beforeend', DAMGA); if (r.isik < 0) y.append(e('i', 'leke')); k.style.setProperty('--r', r.renk); k.append(yer, y); $('kartlar').append(k); return { k, yer, t, y };
+  if (iyi) tip === 1 || tip === 4 ? y.append(e('i', 'muhur')) : y.insertAdjacentHTML('beforeend', DAMGA); if (r.isik < 0) y.append(e('i', 'leke')); k.style.setProperty('--r', r.renk); k.append(yer, y); $('kartlar').append(k); return { k, yer, t, y };
 }
 
 // ---- bos yer: Owlbear pencereleri (karakter kagidi) hep bu sahnenin ustunde cizilir. Zar arkada kalmasin diye bos yere duser, yer yoksa kagit kisa sure solar
@@ -56,7 +58,7 @@ function yerlestir(k) {
 
 // ---- atis
 function goster(r) {
-  clearTimeout(sonra); const L0 = r.zar.slice(0, EN_COK), uc = ren && !hizli() && L0.length > 0, tip = [1, 2, 3].includes(r.tip) ? r.tip : oku('ayar', {}).tip || 1, a = { r, tip, G: TIP[tip], S, zar: [], her: [], cop: [], bas: performance.now(), hal: 0, ...kart(r, uc, tip) };
+  clearTimeout(sonra); const L0 = r.zar.slice(0, EN_COK), uc = ren && !hizli() && L0.length > 0, tip = TIP[r.tip] ? r.tip : 1; if (tip === 4) r = { ...r, renk: MOR }; const a = { r, tip, G: TIP[tip], S, zar: [], her: [], cop: [], bas: performance.now(), hal: 0, ...kart(r, uc, tip) };
   for (const x of atislar) if (x.hal === 2 && x.r.kim === r.kim) bitir(x); const dolu = atislar.filter(x => x.hal === 2); if (atislar.filter(x => x.hal < 3).length >= 4 && dolu[0]) bitir(dolu[0]);
   if (uc) try {
     // sira: birakilan zar solda, asil zar ortada, ek zarlar sagda
@@ -89,7 +91,7 @@ function kare(t) {
 function sayac(a, t) {
   const r = a.r, ilk = r.tur === 'd20' && a.zar.length ? r.zar.find(z => z.d === 20 && !z.b)?.s ?? r.toplam : a.zar.length ? 0 : r.toplam, fark = r.toplam - ilk, bek = a.zar.length ? a.ozel ? 760 : 400 : 0, o = ara(bek, bek + (a.zar.length && fark ? 380 : 1), t - a.say);
   a.t.textContent = !o && !ilk && a.zar.length ? '\u00a0' : String(Math.round(ilk + fark * (1 - (1 - o) ** 2))).replace('-', '−'); if (o < 1) return;
-  a.hal = 2; a.k.classList.add('bitti'); if (r.isik < 0 && !a.oz) a.k.classList.add('kirik', 'lekeli', 'pasli'); a.son = t + KAL + (a.ozel ? 700 : 0);
+  a.hal = 2; a.k.classList.add('bitti'); if (r.isik < 0 && !a.oz) a.k.classList.add('kirik', 'lekeli', 'pasli', 'yutuldu'); a.son = t + KAL + (a.ozel ? 700 : 0);
 }
 function zarlar(a, t, dt) {
   const o = Math.max(0, t - a.bas), kr = Math.min(o, a.dur) / 1000 * FPS * a.hiz, R = a.yer.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2, ppu = innerHeight / 2 / Math.tan(kam.fov * Math.PI / 360) / UZAK, G = a.G, tekil = a.zar.length === 1;
@@ -107,7 +109,7 @@ function zarlar(a, t, dt) {
       if (kon > 0) { v1.addScaledVector(ust, Math.exp(-kon / 90) * Math.abs(Math.sin(kon / 62)) * hedefB * .16); if (!z.indi) { z.indi = true; G.indi(S, a, z, v1, bas); if (bas) a.k.classList.add('vurdu'); if (z.asil && a.ozel) { a.oz = { t0: t, z, p: v1.clone() }; G[a.ozel > 0 ? 'yirmi' : 'bir'](S, a, z, a.oz); } } }
       U.uSonuk.value = z.x.b ? w : 0; if (z.x.b) solukluk(g, 1 - w * .45);
     }
-    g.position.copy(v1); g.quaternion.copy(q1); g.scale.setScalar(b); if (z.sarj && !z.indi && G.dolu) G.dolu(S, a, z, sj, U, dt);
+    g.position.copy(v1); g.quaternion.copy(q1); g.scale.setScalar(b); G.kare?.(S, a, z, U, w, kon); if (z.sarj && !z.indi && G.dolu) G.dolu(S, a, z, sj, U, dt);
     if (a.hal === 3) { const c = ara(a.cik, a.cik + 520, t); U.uEri.value = Math.max(U.uEri.value, c * 1.12); g.userData.yazilar.forEach(m => m.opacity = Math.min(m.opacity, 1 - ara(0, .45, c))); g.children[0].castShadow = false; if (g.visible && c < .7 && i < 8) G.cik3?.(S, a, z, v1, b); }
     if (w > .5) g.children[0].castShadow = false;
     gl.position.x = v1.x + .12; gl.position.z = v1.z + .08; gl.scale.setScalar(hb * 3.1); gl.material.opacity = Math.max(0, .85 - Math.max(0, v1.y - hb) * .5) * (1 - ara(0, .3, w));
@@ -121,12 +123,18 @@ function bitir(a) {
   if (a.hal === 3) return; a.hal = 3; a.cik = performance.now(); a.k.classList.add('git');
   setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); h.postMessage({ sol: false }); sor(); } }, 560);
 }
+// Ilk atis takilmasin: tipin golgelendiricileri onceden derlenir ve elde tutulur. Once atilan zarin tipi, sonra sirayla oburleri
+const elde = [];
+async function hazirla(tip) {
+  const g = new T.Group(), z = zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false, tip), e = zarYap({ b: 4, s: 1, ust: 0 }, '#7c5cff', true, tip); g.add(z, e, ...(TIP[tip].hazir?.() || [])); elde.push(g); await ren.compileAsync(g, kam, sahne);
+  if (elde.length > 1) return; g.scale.setScalar(.001); sahne.add(g); ren.render(sahne, kam); sahne.remove(g);
+}
 OBR.onReady(async () => {
-  h = hat(); h.onmessage = pencereDinle; sor();
+  const t = +new URLSearchParams(location.search).get('t'), ilk = TIP[t] ? t : 1; h = hat(); h.onmessage = pencereDinle; sor();
   try {
     await Promise.race([Promise.all(['700 60px Texturina', '500 17px Texturina', '400 25px "Manufacturing Consent"'].map(f => document.fonts.load(f, '0123ığş'))), new Promise(r => setTimeout(r, 1200))]);
-    if (!hizli()) { kur3B(); // ilk atis takilmasin: golgelendiriciler onceden derlenir
-      const L = [oku('ayar', {}).tip || 1].flatMap(tip => [zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false, tip), zarYap({ b: 4, s: 1, ust: 0 }, '#7c5cff', true, tip)]), k = alev('#fff'); sahne.add(...L, k); await ren.compileAsync(sahne, kam); [...L, k].forEach(g => g.scale.setScalar(.001)); ren.render(sahne, kam); sahne.remove(...L, k); L.forEach(birak); k.material.dispose(); }
+    if (!hizli()) { kur3B(); await hazirla(ilk); }
   } catch (x) { console.error(x); ren = null; }
   h.onmessage = m => { pencereDinle(m); if (m.data?.v === 1) goster(m.data); }; h.postMessage('hazir');
+  if (ren) for (const tip of Object.keys(TIP)) if (+tip !== ilk) { while (atislar.length) await new Promise(r => setTimeout(r, 400)); await hazirla(+tip).catch(console.error); }
 });

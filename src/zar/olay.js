@@ -1,4 +1,4 @@
-// Ozel anlarin parcalari: alev perdesi, kirilan zar, yere dusen murekkep, murekkeple cizilmis gunes
+// Ozel anlarin parcalari: alev perdesi, kirilan zar, murekkeple cizilmis gunes
 import * as T from 'three';
 import { gurultu } from './gurultu.js';
 import { doku } from './govde.js';
@@ -38,16 +38,6 @@ export function parcala(g, on) {
   // rakamlar parcasiyla gider
   for (const o of L) if (o.yuz >= 0 && !(ad[o.yuz] === undefined)) { const q = f.yuz[o.yuz], d = doku(String(ad[o.yuz])), p = new T.Mesh(duz, new T.MeshStandardMaterial({ map: d.map, color: '#cfc2a6', roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })), y = q.y.clone().addScaledVector(q.n, -q.y.dot(q.n)).normalize(); p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(q.n), y, q.n)); p.position.copy(q.m).multiplyScalar(.985).addScaledVector(q.y, -.03).addScaledVector(q.n, .008).sub(o.mer); p.scale.setScalar(.62); o.x.add(p); }
   return { ana, L, m, birak() { m.dispose(); for (const o of L) o.x.traverse(k => { if (k.isMesh) { if (k.geometry !== duz) k.geometry.dispose(); k.material.dispose(); } }); } };
-}
-
-// Zar her sektiginde yere bir murekkep lekesi
-const lekeD = [];
-export function leke(renk) {
-  if (!lekeD.length) for (let n = 0; n < 3; n++) { const c = document.createElement('canvas'), R = tohum('leke' + n); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#fff'; const daire = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
-    x.beginPath(); for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, r = 24 + Math.sin(a * 3 + n) * 4 + Math.sin(a * 7 + n * 2) * 3 + R() * 2; x.lineTo(80 + Math.cos(a) * r, 80 + Math.sin(a) * r); } x.fill();
-    for (let i = 0; i < 17; i++) { const a = R() * 6.28, u = 24 + R() * 14, r = 1.5 + R() * 3; x.lineWidth = r * .9; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(80 + Math.cos(a) * 18, 80 + Math.sin(a) * 18); x.lineTo(80 + Math.cos(a) * u, 80 + Math.sin(a) * u); x.stroke(); daire(80 + Math.cos(a) * u, 80 + Math.sin(a) * u, r); if (R() < .6) daire(80 + Math.cos(a) * (u + 9 + R() * 18), 80 + Math.sin(a) * (u + 9 + R() * 18), .8 + R() * 2.2); }
-    lekeD.push(new T.CanvasTexture(c)); }
-  const m = new T.Mesh(duz, new T.MeshBasicMaterial({ alphaMap: lekeD[Math.random() * 3 | 0], color: renk, transparent: true, depthWrite: false, opacity: 0, toneMapped: false })); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); m.position.y = .014; return m;
 }
 
 // El yazmasi gunes: tahta baski gibi, duz ve dalgali isinlar arkadan tek tek uzar

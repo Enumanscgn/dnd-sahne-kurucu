@@ -15,23 +15,30 @@ export function geometri(d) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aKenar', new T.Float32BufferAttribute(K, 1)); return onbellek[d] = g;
 }
 
-// Uc tip: 1 duman tasi, 2 oyma kemik, 3 dovme demir. Ortak isler (kenara uzaklik, catlak, eriyip dokulme) bir yerde, her tipin kendi yuzeyi ayri
+// Tipler: 1 duman tasi, 2 oyma kemik, 3 dovme demir, 4 karanlik goz (yalniz DM). Ortak isler (kenara uzaklik, catlak, eriyip dokulme) bir yerde, her tipin kendi yuzeyi ayri
 const TEPE = `attribute float aKenar; varying vec3 vYer, vGoz, vNl, vGun; varying float vKenar; uniform float uErime, uZaman; uniform vec3 uAsagi; uniform highp sampler3D uGur;
+#if TIP == 4
+// bosluga cekilir: ortasi once gider, kenarlari donerek pesinden akar. uAsagi kameraya bakar
+vec3 erit(vec3 p){ float e = uErime, z = dot(p, uAsagi); vec3 y = p - uAsagi * z; float r = length(y), k = smoothstep(r * .42, .42 + r * .58, e), a = e * e * (5.2 - r * 2.4) + k * 1.6; y = y * cos(a) + cross(uAsagi, y) * sin(a); return y * (1. - k) * (1. + e * .25 * (1. - k)) + uAsagi * (z * (1. - e * .75) - k * 1.1); }
+#else
 // murekkep gibi asagi akar: once kosesi yuvarlanir, sonra coker, alti yayilir, yer yer damlar
-vec3 erit(vec3 p){ float e = uErime, y = dot(p, uAsagi), ko = texture(uGur, (p - uAsagi * y) * .72 + .3).r; vec3 yan = p - uAsagi * y; p = mix(p, normalize(p) * .98, smoothstep(0., .35, e) * .8); y = dot(p, uAsagi); yan = p - uAsagi * y; float c = smoothstep(.1, 1., e), dam = smoothstep(.52, .8, ko) * smoothstep(.25, 1., e) * (1. - smoothstep(-.2, .7, y)); return yan * (1. + c * .34 - dam * .25) + uAsagi * (mix(y, -.78 + (y + 1.) * .16, c) - dam * (.42 + ko * .4)); }`, PARCA = `
+vec3 erit(vec3 p){ float e = uErime, y = dot(p, uAsagi), ko = texture(uGur, (p - uAsagi * y) * .72 + .3).r; vec3 yan = p - uAsagi * y; p = mix(p, normalize(p) * .98, smoothstep(0., .35, e) * .8); y = dot(p, uAsagi); yan = p - uAsagi * y; float c = smoothstep(.1, 1., e), dam = smoothstep(.52, .8, ko) * smoothstep(.25, 1., e) * (1. - smoothstep(-.2, .7, y)); return yan * (1. + c * .34 - dam * .25) + uAsagi * (mix(y, -.78 + (y + 1.) * .16, c) - dam * (.42 + ko * .4)); }
+#endif`, PARCA = `
 varying vec3 vYer, vGoz, vNl, vGun; varying float vKenar; uniform highp sampler3D uGur; uniform vec4 uYuz[20]; uniform int uYuzN;
-uniform vec3 uKoyu, uRenk, uAcik, uKor, uKay, uOn, uAsagi; uniform float uEk, uIsik, uKul, uCat, uEri, uSonuk, uZaman, uMur, uErime; float gCat, gPuruz, gMetal, gCila; vec3 gRenk, gKor, gEgri;
+uniform vec3 uKoyu, uRenk, uAcik, uKor, uKay, uOn, uAsagi; uniform float uEk, uIsik, uKul, uCat, uEri, uSonuk, uZaman, uMur, uErime, uGoz; float gCat, gPuruz, gMetal, gCila; vec3 gRenk, gKor, gEgri;
 // d: yuz kenarina uzaklik, s: kenar boyunca yer
 vec2 kenar(vec3 n){ float d = 9., s = 0.; for (int i = 0; i < uYuzN; i++) { vec3 m = uYuz[i].xyz; float c = dot(m, n); if (c > .99 || c < -.99) continue; float u = (uYuz[i].w - dot(m, vYer)) / sqrt(1. - c * c); if (u < d) { d = u; s = dot(vYer, normalize(cross(n, m))); } } return vec2(d, s); }
 vec3 yuzN(vec3 n){ float en = -2.; vec3 r = n; for (int i = 0; i < uYuzN; i++) { float c = dot(uYuz[i].xyz, vYer) - uYuz[i].w; if (c > en) { en = c; r = uYuz[i].xyz; } } return r; }
 void govde(){
   vec3 bak = normalize(vYer - vGoz), n = normalize(vNl); vec4 g = texture(uGur, vYer * .21 + uKay); gEgri = vec3(0.); gKor = vec3(0.); gMetal = 0.; gCila = 1.;
   float kr = texture(uGur, vYer * .3 + uKay.yzx + (g.rga - .5) * .09).b, ac = smoothstep(0., .5, uCat * 3.1 - distance(vYer, uOn)); gCat = ac * (1. - smoothstep(.05, .13 + .06 * uCat, kr));
-#if TIP == 1
+#if TIP == 1 || TIP == 4
   // isik yuzden kirilip iceri girer, dumanin icinden gecer, arka yuzlerden geri doner
   vec3 ry = refract(bak, n, .66), sn = -bak; float son = 3.;
   for (int i = 0; i < uYuzN; i++) { float d = dot(uYuz[i].xyz, ry); if (d > .001) { float t = (uYuz[i].w - dot(uYuz[i].xyz, vYer)) / d; if (t < son) { son = max(t, 0.); sn = uYuz[i].xyz; } } }
   float ad = son / 5., gec = 1., kor = 0.; vec3 ic = vec3(0.);
+#endif
+#if TIP == 1
   for (int i = 0; i < 5; i++) {
     vec3 p = vYer + ry * ad * (float(i) + .5); vec4 q = texture(uGur, p * .15 + uKay), s = texture(uGur, p * .24 + (q.rga - .5) * .5 + uKay.zxy + vec3(0., uZaman * .014, 0.));
     float duman = smoothstep(.38, .76, s.r), damar = pow(1. - abs(s.g * 2. - 1.), 14.), a = 1. - exp(-ad * (1. + duman * 3.2));
@@ -43,6 +50,22 @@ void govde(){
   gPuruz = .3 + (asin - .5) * .22 + vKenar * .1 + uKul * .55; gCila = 1. - uKul * .9;
   gRenk = mix(gRenk, vec3(dot(gRenk, vec3(.3, .59, .11))) * .8 + vec3(.06, .055, .05), max(uKul, uSonuk * .8));
   gKor = gRenk * .42 * (1. - uKul * .7) + uKor * uIsik * (kor * kor * 1.5 + pow(1. - saturate(-dot(bak, n)), 2.6) * .5 + vKenar * .22);
+#elif TIP == 4
+  // kara cam: icinde agir agir donen mor bir bosluk, uzak yildizlar, bazen de disari bakan bir goz
+  for (int i = 0; i < 5; i++) {
+    vec3 p = vYer + ry * ad * (float(i) + .5); float don = uZaman * .16 + 1.5 / (length(p) + .45), si = sin(don), co = cos(don); vec3 r = vec3(co * p.x - si * p.z, p.y, si * p.x + co * p.z);
+    vec4 q = texture(uGur, r * .17 + uKay), s = texture(uGur, r * .27 + (q.rga - .5) * .55 + uKay.zxy); float bul = smoothstep(.47, .8, s.r), dam = pow(1. - abs(s.g * 2. - 1.), 16.), a = 1. - exp(-ad * (.45 + bul * 3.4));
+    ic += gec * a * (mix(uKoyu, uRenk, bul) * (1.25 - float(i) * .14) + uAcik * dam * bul * .75); kor += gec * a * (dam * 2.2 + bul * .7); gec *= 1. - a;
+  }
+  for (int i = 0; i < 2; i++) { vec3 y = (vYer + ry * son * (i == 0 ? .96 : .5)) * (i == 0 ? 6.5 : 4.5) + uKay * 9., h = fract(sin(vec3(dot(floor(y), vec3(127.1, 311.7, 74.7)), dot(floor(y), vec3(269.5, 183.3, 246.1)), dot(floor(y), vec3(113.5, 271.9, 124.6)))) * 43758.5453); ic += (uAcik + .3) * smoothstep(.12, .0, length(fract(y) - .3 - h * .4)) * step(.76, h.x) * (.55 + .45 * sin(uZaman * 2. + h.y * 40.)) * 1.5 * gec * (1. - uEk); }
+  ic += gec * uRenk * .5 * smoothstep(.1, 1., dot(reflect(ry, sn), vGun));
+  if (uGoz > .001) { // gozun duzlemi zarin ortasinda, hep kameraya doner. uAsagi burada zarin uzayinda yukari
+    vec3 e = normalize(vGoz), sa = normalize(cross(uAsagi, e)), yo = normalize(mix(bak, ry, .16)), p = vYer + yo * max(0., -dot(vYer, e) / dot(yo, e)); vec2 g2 = vec2(dot(p, sa), dot(p, uAsagi)) / .8; float kb = max(0., 1. - g2.x * g2.x), ka = min(.58 * pow(kb, .85) * uGoz - g2.y, g2.y + .52 * pow(kb, 1.1) * uGoz), R = length(g2), li = texture(uGur, vec3(g2 / max(R, .01) * 1.1, R * .3)).r;
+    float icte = smoothstep(0., .05, ka) * step(abs(g2.x), 1.), iris = smoothstep(.53, .47, R), yar = smoothstep(.0, .05, abs(g2.x) - .13 * sqrt(max(0., 1. - g2.y * g2.y * 4.6))); ic = mix(ic, uKoyu * .6 + iris * yar * (mix(uRenk, uKor, li) * (1.1 + smoothstep(.5, .16, R)) + uAcik * pow(li, 3.) * .8), icte * .94); ic += uKor * exp(-abs(ka) * 26.) * step(abs(g2.x), 1.02) * min(1., uGoz * 3.) * .9; }
+  vec2 k = kenar(yuzN(n)); float e4 = fwidth(k.x) * .8 + .002, ciz = (1. - smoothstep(.008 - e4, .008 + e4, abs(k.x - .088))) * (1. - vKenar), asin = smoothstep(.4, .75, texture(uGur, vYer * 1.4 + uKay).r);
+  gRenk = mix(ic, uKoyu * 1.5 + uRenk * .35 * asin, vKenar * .8); gRenk = mix(gRenk, vec3(dot(gRenk, vec3(.33))) * .5 + vec3(.03, .028, .035), uSonuk * .8); gPuruz = .16 + vKenar * .12 + asin * .05; gCila = .7 - uSonuk * .4;
+  gKor = (ic * .42 + mix(uKor, uAcik, .35) * ciz * (.2 + uIsik * 1.1) + uKor * (vKenar * (.03 + .1 * asin) + pow(1. - saturate(-dot(bak, n)), 3.) * .16)) * (1. - uSonuk * .85) + uKor * uIsik * (kor * kor * .8 + vKenar * .22);
+  gCat = ac * (1. - smoothstep(.012, .05 + .03 * uCat, kr)); gKor += (uKor * 2. + uAcik * .45) * gCat * min(1., uCat * 2.);
 #elif TIP == 2
   // eski kemik: lifli, gozenekli, kenarlari elde asinmis. Yuzlere murekkepli cerceve oyulmus
   float lif = texture(uGur, vYer * vec3(.5, 1.9, .5) + uKay).r, leke = texture(uGur, vYer * .33 + uKay.zxy).a, goz = smoothstep(.74, .9, texture(uGur, vYer * vec3(2.9, 1.2, 2.9) + uKay).g);
@@ -65,7 +88,11 @@ void govde(){
   float pas = smoothstep(-.05, .22, uKul * 1.55 - g.r * .7 - ince * .5); vec3 pr = mix(vec3(.17, .065, .03), vec3(.34, .13, .055), ince); pr = mix(pr, vec3(.07, .04, .03), smoothstep(.55, .8, ezik) * .7); gRenk = mix(gRenk, pr, pas); gMetal *= 1. - pas; gPuruz = mix(gPuruz, .95, pas); gEgri += (texture(uGur, vYer * 4.3).rga - .5) * pas * .9; gKor *= 1. - pas; gRenk = mix(gRenk, gRenk * .35, uSonuk); gRenk *= 1. - .8 * isi;
 #endif
   gRenk *= 1. - .93 * gCat; gPuruz = clamp(gPuruz + gCat, .05, 1.); gCila *= 1. - gCat;
-  if (uEri > 0.) { float e = g.r * .55 + kr * .3 + dot(vYer, uAsagi) * uErime * .38 - uEri; if (e < 0.) discard; gRenk *= smoothstep(0., .1, e); }
+  if (uEri > 0.) { float e = g.r * .55 + kr * .3 + dot(vYer, uAsagi) * uErime * .38 - uEri; if (e < 0.) discard; gRenk *= smoothstep(0., .1, e);
+#if TIP == 4
+    gKor = gKor * smoothstep(0., .1, e) + (uKor * 1.6 + uAcik * .5) * smoothstep(.07, 0., e);
+#endif
+  }
 }`;
 const ALTLI = c => new T.Color(c);
 // Eriyecek zar icin ince ag: her ucgen 4^n parcaya bolunur
@@ -78,19 +105,19 @@ export function ince(d, n = 3) {
 // c: oyuncunun rengi. ek: Bless gibi ek zarlar icin sade malzeme
 export function malzeme(c, ek, f, tip) {
   const h = {}, r = new T.Color(c); r.getHSL(h); const gri = h.s < .08, renk = (s, l) => new T.Color().setHSL(h.h, gri ? h.s : Math.min(1, s), l), kemik = tip === 2 || (tip === 1 && ek), acikMi = tip === 1 && !ek && r.r * .2126 + r.g * .7152 + r.b * .0722 > .36, TIP = kemik ? 2 : tip;
-  const u = kemik ? (tip === 2 && ek ? { uKoyu: ALTLI('#1c130d'), uRenk: ALTLI('#3f2c1e'), uAcik: ALTLI('#6a4e38') } : { uKoyu: ALTLI('#5b4a38'), uRenk: ALTLI('#98836a'), uAcik: ALTLI('#d8cbb2') }) : tip === 3 ? { uKoyu: ALTLI('#4b484b'), uRenk: ALTLI('#8d898c'), uAcik: ALTLI('#e0d9d0') }
+  const u = kemik ? (tip === 2 && ek ? { uKoyu: ALTLI('#1c130d'), uRenk: ALTLI('#3f2c1e'), uAcik: ALTLI('#6a4e38') } : { uKoyu: ALTLI('#5b4a38'), uRenk: ALTLI('#98836a'), uAcik: ALTLI('#d8cbb2') }) : tip === 4 ? { uKoyu: ALTLI(ek ? '#170c24' : '#050208'), uRenk: ALTLI(ek ? '#46246e' : '#470f7c'), uAcik: ALTLI('#cda6f5') } : tip === 3 ? { uKoyu: ALTLI('#4b484b'), uRenk: ALTLI('#8d898c'), uAcik: ALTLI('#e0d9d0') }
     : acikMi ? { uKoyu: renk(h.s * .9, h.l * .55), uRenk: r.clone(), uAcik: renk(h.s, Math.min(.95, h.l + .2)) } : { uKoyu: renk(h.s, Math.max(.012, h.l * .07)), uRenk: renk(h.s * .95, Math.min(.33, Math.max(.22, h.l * .8))), uAcik: renk(h.s * .8, Math.min(.68, h.l + .24)) };
   const yuz = Array.from({ length: 20 }, (_, i) => { const q = f.yuz[i]; return q ? new T.Vector4(q.n.x, q.n.y, q.n.z, q.u) : new T.Vector4(); });
-  const U = Object.fromEntries(Object.entries({ ...u, uKor: tip === 1 && ek ? ALTLI('#3a2416') : sicak(c), uKay: new T.Vector3(Math.random(), Math.random(), Math.random()), uOn: new T.Vector3(), uAsagi: new T.Vector3(0, 1, 0), uGur: gurultu(), uYuz: yuz, uYuzN: f.yuz.length, uEk: ek ? 1 : 0, uIsik: 0, uKul: 0, uCat: 0, uEri: 0, uSonuk: 0, uMur: 0, uErime: 0, uZaman: 0 }).map(([k, value]) => [k, { value }]));
-  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, metalness: TIP === 3 ? 1 : 0, clearcoat: TIP === 3 ? 0 : 1, clearcoatRoughness: TIP === 2 ? .35 : .06, envMapIntensity: TIP === 3 ? 2.3 : .85 }); m.userData = { U, acikMi, TIP }; m.defines = { ...m.defines, TIP };
+  const U = Object.fromEntries(Object.entries({ ...u, uKor: tip === 1 && ek ? ALTLI('#3a2416') : sicak(c), uKay: new T.Vector3(Math.random(), Math.random(), Math.random()), uOn: new T.Vector3(), uAsagi: new T.Vector3(0, 1, 0), uGur: gurultu(), uYuz: yuz, uYuzN: f.yuz.length, uEk: ek ? 1 : 0, uIsik: 0, uKul: 0, uCat: 0, uEri: 0, uSonuk: 0, uMur: 0, uErime: 0, uGoz: 0, uZaman: 0 }).map(([k, value]) => [k, { value }]));
+  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, metalness: TIP === 3 ? 1 : 0, clearcoat: TIP === 3 ? 0 : 1, clearcoatRoughness: TIP === 2 ? .35 : .06, envMapIntensity: TIP === 3 ? 2.3 : TIP === 4 ? .7 : .85 }); m.userData = { U, acikMi, TIP }; m.defines = { ...m.defines, TIP };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TEPE).replace('#include <begin_vertex>', `#include <begin_vertex>
       vYer = position; vNl = normal; vKenar = aKenar; vGoz = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; vGun = normalize(transpose(mat3(modelMatrix)) * vec3(-.35, .9, .1));
-      #if TIP == 2
+      #if TIP == 2 || TIP == 4
       if (uErime > 0.) transformed = erit(position);
       #endif`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      #if TIP == 2
+      #if TIP == 2 || TIP == 4
       if (uErime > 0.) { vec3 t1 = normalize(cross(normal, abs(normal.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), t2 = cross(normal, t1), o0 = erit(position); objectNormal = normalize(mix(normal, normalize(cross(erit(position + t1 * .05) - o0, erit(position + t2 * .05) - o0)), min(1., uErime * 2.5))); }
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + PARCA)
@@ -102,6 +129,7 @@ export function malzeme(c, ek, f, tip) {
   };
   m.customProgramCacheKey = () => 'zar' + TIP; return m;
 }
+export const MOR = '#9340f0'; // DM'in zari hep bu renkte
 // Ates ve isik oyuncunun renginde yanar. Renksizse kan kirmizisi
 export function sicak(c) { const h = {}; new T.Color(c).getHSL(h); return h.s < .15 ? new T.Color('#d8301a') : new T.Color().setHSL(h.h, Math.max(.8, h.s), .5); }
 
@@ -120,10 +148,10 @@ export function doku(t, koyu, kor) {
 }
 const sayi = (z, s) => z.yuzluk ? (s === 10 ? '00' : s + '0') : z.birlik ? String(s % 10) : String(s);
 export function zarYap(z, renk, ek, tip = 1) {
-  const f = bicim(z.b), g = new T.Group(), mz = malzeme(renk, ek, f, tip), m = new T.Mesh(geometri(z.b), mz); m.castShadow = true; g.add(m); const { acikMi, TIP, U } = mz.userData, kor = tip === 3, murekkep = U.uKor.value.clone().multiplyScalar(TIP === 2 && tip === 2 ? .2 : .12), rrenk = TIP === 2 ? (ek && tip === 2 ? new T.Color('#cfc0a4') : murekkep) : kor ? new T.Color('#3a1410') : new T.Color(acikMi ? '#22120a' : '#efe0bd'), yazilar = [];
+  const f = bicim(z.b), g = new T.Group(), mz = malzeme(renk, ek, f, tip), m = new T.Mesh(geometri(z.b), mz); m.castShadow = true; g.add(m); const { acikMi, TIP, U } = mz.userData, kor = tip === 3, murekkep = U.uKor.value.clone().multiplyScalar(TIP === 2 && tip === 2 ? .2 : .12), rrenk = TIP === 2 ? (ek && tip === 2 ? new T.Color('#cfc0a4') : murekkep) : kor ? new T.Color('#3a1410') : tip === 4 ? new T.Color('#e2d6ff') : new T.Color(acikMi ? '#22120a' : '#efe0bd'), yazilar = [];
   // ustte duran yuze sonucu yaz: sayisini istenenle, karsi yuzu de onun karsisiyla degistir
   const ad = [...f.ad], n = ad.length, degis = (a, b) => { const i = ad.indexOf(a), j = ad.indexOf(b); ad[i] = b; ad[j] = a; }, eski = ad[z.ust]; if (eski !== z.s) { degis(eski, z.s); if (z.b !== 4 && eski + z.s !== n + 1) degis(n + 1 - eski, n + 1 - z.s); }
-  const yazi = (t, m, nr, y, b, on) => { const mt = new T.MeshStandardMaterial({ ...doku(t, acikMi || (TIP === 2 && !(ek && tip === 2)), kor), color: rrenk, emissive: kor ? (ek ? new T.Color('#6b625c') : U.uKor.value) : TIP === 2 || acikMi ? '#000' : '#e9d5a8', emissiveIntensity: kor ? (on ? 1.5 : .7) : on ? .34 : .1, normalScale: new T.Vector2(.9, .9), metalness: 0, roughness: .72, envMapIntensity: .7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), p = new T.Mesh(duz, mt); y = y.clone().addScaledVector(nr, -y.dot(nr)).normalize(); p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(nr), y, nr)); p.position.copy(m).addScaledVector(nr, .006); p.scale.setScalar(b); g.add(p); yazilar.push(mt); if (on) mt.userData.on = true; };
+  const yazi = (t, m, nr, y, b, on) => { const mt = new T.MeshStandardMaterial({ ...doku(t, acikMi || (TIP === 2 && !(ek && tip === 2)), kor), color: rrenk, emissive: kor ? (ek ? new T.Color('#6b625c') : U.uKor.value) : TIP === 2 || acikMi ? '#000' : tip === 4 ? '#b596ff' : '#e9d5a8', emissiveIntensity: kor ? (on ? 1.5 : .7) : tip === 4 ? (on ? .85 : .3) : on ? .34 : .1, normalScale: new T.Vector2(.9, .9), metalness: 0, roughness: .72, envMapIntensity: .7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), p = new T.Mesh(duz, mt); y = y.clone().addScaledVector(nr, -y.dot(nr)).normalize(); p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(nr), y, nr)); p.position.copy(m).addScaledVector(nr, .006); p.scale.setScalar(b); g.add(p); yazilar.push(mt); mt.userData.m = p; if (on) mt.userData.on = true; };
   f.yuz.forEach((q, i) => {
     if (z.b === 4) for (const k of q.k) { const u = f.v[k].clone().sub(q.m); yazi(String(ad[k]), q.m.clone().addScaledVector(u, .47), q.n, u, .56, ad[k] === z.s); }
     else yazi(sayi(z, ad[i]), z.b === 10 ? q.m.clone().addScaledVector(q.y, .1) : z.b === 20 ? q.m.clone().addScaledVector(q.y, -.03) : q.m, q.n, q.y, { 6: 1.05, 8: .82, 10: .68, 12: .76, 20: .62 }[z.b], i === z.ust);

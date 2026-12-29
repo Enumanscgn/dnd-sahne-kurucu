@@ -99,7 +99,7 @@ function sekmeCiz() {
   const L = duzenAl() === 'tek' ? { ana: ['Beceriler', () => [...kurtarma(), ...beceriler(), ...bilgiler()]], ...SEKME } : SEKME, V = Object.entries(L).filter(([a]) => d ? (a !== 'buyu' || d.buyu) && (a !== 'hik' || d.hik.length || d.beden.length) && (a !== 'oz' || d.oz.length) : a === 'aks' || a === 'ana'); if (!V.some(x => x[0] === sekme)) sekme = V[0][0];
   const T = $('sekmeler'); T.replaceChildren(el('div', { className: 'sekme', role: 'tablist' }, ...V.map(([a, [ad]]) => { const b = el('button', { role: 'tab', onclick: () => { sekme = a; yaz('sekme/' + id, a); sekmeCiz(); } }, ad); b.setAttribute('aria-selected', String(a === sekme)); return b; })), ...L[sekme][1](), ...(d ? [] : [el('p', { className: 'not' }, k.kv ? 'Kağıdın geri kalanı, onu ekleyen kişi odaya girince gelecek.' : 'Zırh, özellik, büyü ve eşyalar için karakterin D&D Beyond PDF\'ini Zar Paneli\'ne bırak.')]));
 }
-const duzenAl = () => { const g = innerWidth / yer.z; return g > 790 ? 'uc' : g > 540 ? 'iki' : 'tek'; };
+const duzenAl = () => { const g = B.clientWidth / yer.z; return g > 790 ? 'uc' : g > 540 ? 'iki' : 'tek'; };
 function ciz() {
   k = bul(); $('baslik').textContent = k?.ad || 'Karakter Kağıdı'; if (!k || (!dm && k.shp && k.shp !== ben)) { $('sayfa').replaceChildren(el('p', { className: 'not' }, k ? 'Bu kağıt başka bir oyuncunun.' : 'Bu karakter odada yok.')); return; }
   d = ayrintiAl(k); if (k.kv && !d) h.postMessage({ iste: id }); B.style.setProperty('--r', k.renk); B.dataset.duzen = duzenAl(); const y = duzenAl(), s = $('kaydir').scrollTop;
@@ -113,23 +113,30 @@ const soz = r => h?.postMessage({ pencere: id, r }), yerSoyle = () => soz([yer.x
 let solgun; const sol = v => { clearTimeout(solgun); document.documentElement.classList.toggle('solgun', v); if (v) solgun = setTimeout(sol, 8000, false); };
 const sakla = o => { yer = { ...yer, ...o }; yerSoyle(); yaz('pencere/' + id, { ...oku('pencere/' + id, {}), ...o }); };
 function yakinlas(z) { z = Math.round(Math.min(2, Math.max(.6, z)) * 20) / 20; sakla({ z }); $('sayfa').style.zoom = z; $('oranY').textContent = Math.round(z * 100) + '%'; if (k && B.dataset.duzen !== duzenAl()) ciz(); }
-function surukle(e, f, bitti) { // imlec pencerenin disina ciksa da izle
-  const t = e.currentTarget; t.setPointerCapture(e.pointerId); const m = x => f(x), u = x => { t.removeEventListener('pointermove', m); t.removeEventListener('pointerup', u); t.removeEventListener('pointercancel', u); bitti(x); }; t.addEventListener('pointermove', m); t.addEventListener('pointerup', u); t.addEventListener('pointercancel', u);
+let boyda = false, birak;
+function surukle(t, no, f, bitti) { // imlec pencerenin disina ciksa da izle, dugme disarida birakildiysa bitir
+  t.setPointerCapture(no); const m = x => x.buttons ? f(x) : u(x), u = x => { t.removeEventListener('pointermove', m); t.removeEventListener('pointerup', u); t.removeEventListener('pointercancel', u); bitti(x); }; t.addEventListener('pointermove', m); t.addEventListener('pointerup', u); t.addEventListener('pointercancel', u);
 }
 function pencere() {
   B.classList.toggle('kucuk', !!yer.kucuk); yakinlas(yer.z);
   $('bar').onpointerdown = e => {
     if (e.button || e.target.closest('button,output')) return; const b = { sx: e.screenX, sy: e.screenY, cx: e.clientX, cy: e.clientY, x: yer.x, y: yer.y }; let oran = 0, son = 0, hedef = null, zaman; $('bar').classList.add('tut');
     const git = () => { son = Date.now(); clearTimeout(zaman); zaman = 0; if (hedef) pencereAc(id, hedef).then(y => { yer = { ...yer, x: y.x, y: y.y }; yerSoyle(); }); };
-    surukle(e, x => {
+    surukle(e.currentTarget, e.pointerId, x => {
       const dx = x.screenX - b.sx, dy = x.screenY - b.sy, u = Math.hypot(dx, dy); if (!oran) { if (u < 10) return; const o = Math.hypot(x.clientX - b.cx, x.clientY - b.cy) / u; oran = 1 / [.5, .67, .75, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3].reduce((p, q) => Math.abs(1 / q - o) < Math.abs(1 / p - o) ? q : p); }
       hedef = { x: b.x + dx * oran, y: b.y + dy * oran }; if (Date.now() - son > 30) git(); else zaman ||= setTimeout(git, 30);
     }, () => { $('bar').classList.remove('tut'); if (hedef) git(); });
   };
-  $('kose').onpointerdown = e => { let w = innerWidth, y = innerHeight, son = 0; const bx = innerWidth - e.clientX, by = innerHeight - e.clientY, P = PENCERE(id), uygula = () => { son = Date.now(); OBR.popover.setWidth(P, Math.round(w)); OBR.popover.setHeight(P, Math.round(y)); }; surukle(e, x => { w = Math.max(300, x.clientX + bx); y = Math.max(220, x.clientY + by); if (Date.now() - son > 30) uygula(); }, async () => { const [W, H] = await ekran(); w = Math.min(w, W - yer.x - 4); y = Math.min(y, H - yer.y - 4); uygula(); sakla({ w, h: y }); }); };
+  // Boyutlandirma: Owlbear penceresi surukleme boyunca ekranin sonuna kadar buyur, kagit icinde CSS ile boyut degistirir. Boylece imlec cerceveden cikmaz ve titreme olmaz
+  $('kose').onpointerdown = async e => {
+    if (e.button) return; const t = e.currentTarget, P = PENCERE(id), bx = innerWidth - e.clientX, by = innerHeight - e.clientY; let w = innerWidth, y = innerHeight, W = 4000, H = 4000; boyda = true; clearTimeout(birak);
+    const giy = () => { B.style.width = w + 'px'; B.style.height = y + 'px'; if (k && B.dataset.duzen !== duzenAl()) ciz(); }; giy();
+    surukle(t, e.pointerId, x => { w = Math.round(Math.min(Math.max(300, x.clientX + bx), W)); y = Math.round(Math.min(Math.max(220, x.clientY + by), H)); giy(); }, () => { W = 0; OBR.popover.setWidth(P, w); OBR.popover.setHeight(P, y); sakla({ w, h: y }); birak = setTimeout(() => { boyda = false; B.style.width = B.style.height = ''; }, 400); });
+    const [a, b] = await ekran(); if (!W) return; W = a - yer.x - 4; H = b - yer.y - 4; OBR.popover.setWidth(P, W); OBR.popover.setHeight(P, H);
+  };
   $('uzak').onclick = () => yakinlas(yer.z - .1); $('yakin').onclick = () => yakinlas(yer.z + .1); $('oranY').onclick = () => yakinlas(1); addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); yakinlas(yer.z * (e.deltaY < 0 ? 1.08 : .93)); }, { passive: false });
   const kucult = () => { sakla({ kucuk: !yer.kucuk }); B.classList.toggle('kucuk', yer.kucuk); OBR.popover.setWidth(PENCERE(id), yer.kucuk ? 280 : yer.w); OBR.popover.setHeight(PENCERE(id), yer.kucuk ? 48 : yer.h); $('kucult').title = yer.kucuk ? 'Büyüt' : 'Küçült'; }; $('kucult').onclick = kucult; $('bar').ondblclick = e => { if (!e.target.closest('button,output')) kucult(); };
-  $('kapat').onclick = () => OBR.popover.close(PENCERE(id)); addEventListener('resize', () => { const c = innerHeight < 60; if (c !== !!yer.kucuk) { sakla({ kucuk: c }); B.classList.toggle('kucuk', c); } if (!yer.kucuk && k && B.dataset.duzen !== duzenAl()) ciz(); });
+  $('kapat').onclick = () => OBR.popover.close(PENCERE(id)); addEventListener('resize', () => { if (boyda) return; const c = innerHeight < 60; if (c !== !!yer.kucuk) { sakla({ kucuk: c }); B.classList.toggle('kucuk', c); } if (!yer.kucuk && k && B.dataset.duzen !== duzenAl()) ciz(); });
 }
 OBR.onReady(async () => {
   yer = { z: 1, ...oku('pencere/' + id, {}) }; sekme = oku('sekme/' + id, 'aks'); h = hat(); [dm, ben, oda] = await Promise.all([OBR.player.getRole().then(r => r === 'GM'), OBR.player.getId(), OBR.room.getMetadata()]); gizli = dm && !!ayar().gizli;

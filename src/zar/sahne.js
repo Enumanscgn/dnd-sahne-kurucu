@@ -126,7 +126,7 @@ function bitir(a) {
 // Ilk atis takilmasin: tipin golgelendiricileri onceden derlenir ve elde tutulur. Once atilan zarin tipi, sonra sirayla oburleri
 const elde = [];
 async function hazirla(tip) {
-  const g = new T.Group(), z = zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false, tip), e = zarYap({ b: 4, s: 1, ust: 0 }, '#7c5cff', true, tip); g.add(z, e, ...(TIP[tip].hazir?.() || [])); elde.push(g); await ren.compileAsync(g, kam, sahne);
+  const g = new T.Group(), z = zarYap({ b: 20, s: 1, ust: 0 }, '#8e1b16', false, tip), e = zarYap({ b: 4, s: 1, ust: 0 }, '#8e1b16', true, tip); g.add(z, e, ...(TIP[tip].hazir?.() || [])); elde.push(g); await ren.compileAsync(g, kam, sahne);
   if (elde.length > 1) return; g.scale.setScalar(.001); sahne.add(g); ren.render(sahne, kam); sahne.remove(g);
 }
 OBR.onReady(async () => {

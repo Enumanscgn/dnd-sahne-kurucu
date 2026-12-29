@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+const oku = f => JSON.parse(readFileSync(new URL('../' + f, import.meta.url))), D = oku('docs/canavar-detay.json'), C = oku('src/canavar.json');
+const S = ['str', 'dex', 'con', 'int', 'wis', 'cha'], mod = n => Math.floor((n - 10) / 2), sayi = c => c.includes('/') ? 1 / +c.split('/')[1] : +c, pb = c => c < 5 ? 2 : 2 + Math.floor((c - 1) / 4);
+test('iki canavar listesi ayni', () => { assert.deepEqual(Object.keys(D).sort(), Object.keys(C).sort()); for (const k in D) assert.deepEqual([D[k].maxHP, D[k].armorClass], C[k].slice(0, 2), k); });
+test('kurtarmalar 2024 kuralina uyuyor', () => { for (const k in D) for (const s of S) assert([0, pb(sayi(D[k].challengeRating))].includes(D[k][s + 'Save'] - mod(D[k][s + 'Score'])), k + ' ' + s); });
+test('hasar ortalamalari zarla tutuyor', () => { for (const k in D) for (const L of ['standardActions', 'specialAbilities', 'bonusActions', 'reactions', 'legendaryActions']) for (const a of D[k][L]) for (const [, o, n, z, i, b] of a.desc.matchAll(/(\d+) \((\d+)d(\d+)(?: ([+-]) (\d+))?\)/g)) assert.equal(+o, Math.max(1, Math.floor(n * (+z + 1) / 2) + (b ? +(i + b) : 0)), k + ' ' + a.name); });
+test('Young Red Dragon 2024: CON +5, CHA +4, Rend', () => { const d = D['Young Red Dragon']; assert.deepEqual([d.conSave, d.chaSave, d.standardActions[1].name], [5, 4, 'Rend']); });

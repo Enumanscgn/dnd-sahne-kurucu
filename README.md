@@ -10,7 +10,9 @@ Eklenti adresi: `https://enumanscgn.github.io/dnd-sahne-kurucu/manifest.json`
 
 Derleme: `npm install && npm run build`
 
-Canavar can ve AC değerleri System Reference Document 5.2.1'den alınmıştır (Wizards of the Coast LLC, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/).
+Canavar tokenleri Clash! kağıdı dolu gelir (statlar, kurtarmalar, hamleler). Clash!'in kendi "Search Monster Data" verisi 2014 sürümüdür, onun yerine `docs/canavar-detay.json` (SRD 5.2.1, 2024, 330 canavar) kullanılır. Dosya `python3 arac/canavar_cikar.py monsters-A-Z.md animals.md` ile üretilir. Tokende canavarın SRD adı `io.github.enumanscgn.sahne/canavar` alanında durur. "Sahnedeki canavarların bilgilerini 2024'e güncelle" eski ya da Clash!'ten elle doldurulmuş tokenleri düzeltir.
+
+Canavar bilgileri System Reference Document 5.2.1'den alınmıştır (Wizards of the Coast LLC, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/).
 
 # Zar Paneli
 

@@ -14,6 +14,14 @@ Canavar tokenleri Clash! kağıdı dolu gelir (statlar, kurtarmalar, hamleler). 
 
 Canavar bilgileri System Reference Document 5.2.1'den alınmıştır (Wizards of the Coast LLC, CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/).
 
+## DM Ekranı
+
+Sahne Kurucu'nun parçası (`src/dm`, `docs/dm`), yalnız DM'de açılır. Açık sahnede canavar varken haritanın sağında durur, bütün canavarların kağıdını gösterir.
+
+- `arka.js` arka plan sayfası: canavar varsa pencereyi açar, kalmayınca kapatır. `pencere.js` yer ve boy (kapalı ayraç, dar, geniş), tarayıcıda kalır. `ekran.js` arayüz. `liste.js` tokenleri kağıtla eşler.
+- Veri `docs/canavar-detay.json`. Eşleme sırası: tokendeki `io.github.enumanscgn.sahne/canavar`, sonra birebir ad, sonra Clash!'te tokene elle yazılmış kağıt. Hiçbiri yoksa DM listeden seçer, seçim tokene yazılır. Clash! Import'unun 2014 değerleri kullanılmaz.
+- Can Clash!'ten okunur, ekran canı değiştirmez. Görünüş `docs/zar/tema.css` ile ortaktır. Zar sahnesine yerini `hat()` ile bildirir.
+
 # Zar Paneli
 
 Aynı depodaki ikinci eklenti (`src/zar`, `docs/zar`). Herkes karakterini seçip düğmeye basar, bonus kendiliğinden eklenir, 3 boyutlu zar ve sonuç odadaki herkesin ekranında çıkar. Sahne Kurucu'dan bağımsızdır, oyuncular onun DM araçlarını görmez.

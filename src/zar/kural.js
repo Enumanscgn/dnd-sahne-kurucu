@@ -113,7 +113,7 @@ function yorumla(r) {
   const n = dogal(r); r.son = '';
   if (r.tur !== 'd20') r.toplam = r.tur === 'hasar' ? Math.max(0, r.toplam) : r.toplam;
   else if (r.olum) r.son = n === 20 ? 'Ayağa kalktı, 1 can' : n === 1 ? '2 kalma' : r.toplam >= 10 ? 'Başarı' : 'Kalma';
-  else if (r.sal) r.son = n >= r.sal ? 'KRİTİK!' : n === 1 ? 'Iska' : '';
+  else if (r.sal) r.son = n >= r.sal ? 'Kritik!' : n === 1 ? 'Iska' : '';
   r.isik = n === 20 || (r.sal && n >= r.sal) ? 1 : n === 1 ? -1 : 0;
   return r;
 }

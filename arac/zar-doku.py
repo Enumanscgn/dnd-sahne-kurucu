@@ -44,3 +44,25 @@ for ad, sag, to in (('sol', 0, 100), ('sag', 1, 200)):
 x, y = zemin(360, 300); yaz('yaprak.webp', *parsomen(x, y, 0, 0, 360, 300, 300, .6))
 # panel zemini: kenarsiz, yan yana dosenir
 H = W = 512; n = fbm(H, W, 2.8, 401) * .8 + fbm(H, W, 2., 402) * .2; c = kar(renk(226, 204, 162), renk(212, 185, 139), np.clip(.42 + n * .22, 0, 1)) * (1 + fbm(H, W, 1., 403) * .007)[..., None]; yaz('zemin.webp', c, np.ones((H, W)), 80)
+# 20: kizil balmumu muhur, icinde panel simgesindeki d20
+def isikla(h, taban, parlak=.55, us=26, egim=1.):
+    gy, gx = np.gradient(h); n = np.dstack([-gx * egim, -gy * egim, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    l = np.array([-.5, -.62, .62], np.float32); l /= np.linalg.norm(l); d = np.clip((n * l).sum(2), 0, 1); y = l + np.array([0, 0, 1]); y /= np.linalg.norm(y); s = np.clip((n * y).sum(2), 0, 1) ** us
+    return taban * (.34 + .92 * d)[..., None] + s[..., None] * parlak * renk(255, 214, 196)
+def cizgi(x, y, a, b, k): # parcaya uzaklik
+    a, b = np.array(a, float), np.array(b, float); d = b - a; t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d @ d), 0, 1); return np.clip(k - np.hypot(x - a[0] - t * d[0], y - a[1] - t * d[1]) + .5, 0, 1)
+x, y = zemin(132, 132); X, Y = x - 66, y - 66; H, W = x.shape; r = np.hypot(X, Y); t = np.arctan2(Y, X)
+dis = 54 + 3.2 * np.sin(3 * t + .6) + 2.4 * np.sin(5 * t + 2.1) + 1.5 * np.sin(8 * t) + fbm(H, W, 3., 500) * .8; m = np.clip((dis - r) * S * .6 + .5, 0, 1)
+h = np.sqrt(np.clip(1 - np.clip(1 - (dis - r) / 13, 0, 1) ** 2, 0, 1)) * 9; ic = np.clip((41 + fbm(H, W, 3., 501) * .5 - r) / 3.2, 0, 1); h -= ic * 4.6
+V = lambda a, q: (q * np.cos(np.radians(a)), q * np.sin(np.radians(a))); A = [V(-90 + 60 * i, 31) for i in range(6)]; B_ = [V(-90 + 120 * i, 16.5) for i in range(3)]
+K = [(A[i], A[(i + 1) % 6]) for i in range(6)] + [(B_[i], B_[(i + 1) % 3]) for i in range(3)] + [(A[0], B_[0]), (A[2], B_[1]), (A[4], B_[2]), (A[1], B_[0]), (A[1], B_[1]), (A[3], B_[1]), (A[3], B_[2]), (A[5], B_[2]), (A[5], B_[0])]
+h += np.maximum.reduce([cizgi(X, Y, a, b, 1.5) for a, b in K]) * 2.6; h = G(h, 1.1 * S) + G(fbm(H, W, 2.6, 502), 1.) * .22
+yaz('muhur.webp', isikla(h * S * .62, kar(renk(116, 18, 12), renk(158, 34, 24), np.clip(.5 + fbm(H, W, 2.6, 503) * .3, 0, 1))), m, 88)
+# 1: yapragin kenarindan iceri yuruyen murekkep
+x, y = zemin(360, 300); H, W = x.shape; _, m = parsomen(x, y, 0, 0, 360, 300, 300, .6); n = fbm(H, W, 2.7, 610); ince = fbm(H, W, 1.9, 611)
+ust_ = y * .62; kn = np.minimum.reduce([ust_, x * 1.1, (360 - x) * 1.1, (300 - y) * 1.5]); u = 19 + n * 13 + ince * 2.2 - kn
+R = np.random.default_rng(7)
+for _i in range(9): # asagi suzulen damlalar
+    cx = R.uniform(14, 346); q = R.uniform(28, 84) * (1.3 if cx < 60 or cx > 300 else .55); g = R.uniform(2.2, 4.4); u = np.maximum(u, np.where(y < q, g * (1 - .35 * y / q) - np.abs(x - cx - np.sin(y / 17 + _i) * 1.6), g * 1.25 - np.hypot(x - cx - np.sin(q / 17 + _i) * 1.6, y - q)))
+for _i in range(46): cx, cy, g = R.uniform(0, 360), R.uniform(0, 300), R.uniform(.5, 2.4); u = np.maximum(u, np.where(np.minimum.reduce([cx, 360 - cx, cy * .8, 300 - cy]) < 46, g, -9) - np.hypot(x - cx, y - cy))
+a = np.clip(u * 1.1 + .4, 0, 1) * .93 + np.clip(1 + u / 9, 0, 1) * .16; yaz('murekkep.webp', kar(renk(16, 11, 12), renk(30, 20, 19), np.clip(.5 + ince * .3, 0, 1)), np.clip(a, 0, 1) * m, 80)

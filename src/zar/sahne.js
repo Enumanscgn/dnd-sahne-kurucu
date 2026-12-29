@@ -11,7 +11,7 @@ const EN_COK = 24, KAL = 3400, BOS = 25000, // sahne bir sure acik bekler, sonra
   HIZ = 1.12, $ = i => document.getElementById(i);
 const hizli = () => oku('ayar', {}).hizli || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yumusak = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2, geri = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
-let ren, sahne, kam, toz, simsek, atislar = [], sonra, calisiyor = false, onceki = 0, oran = 1.75, yavas = 0, h;
+let ren, sahne, kam, toz, simsek, atislar = [], taze = false, sonra, calisiyor = false, onceki = 0, oran = 1.75, yavas = 0, h;
 
 // Yansimalar icin kucuk bir oda: ustte sicak pencere, yanlarda soguk seritler
 function ortam() {
@@ -132,7 +132,7 @@ function carpma(a, c) {
 function temizle(a) { for (const z of a.zar) { sahne.remove(z.g, z.gl); birak(z.g); z.gl.material.dispose(); } for (const m of [a.halka, a.dalga]) if (m) { sahne.remove(m); m.material.dispose(); } a.zar = []; }
 function bitir(a) {
   if (a.hal === 3) return; a.hal = 3; a.cik = performance.now(); a.k.classList.add('git');
-  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); } }, 460);
+  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, taze ? 60 : BOS); } }, 460);
 }
 OBR.onReady(async () => {
   try {
@@ -140,5 +140,5 @@ OBR.onReady(async () => {
     if (!hizli()) { kur3B(); // ilk atis takilmasin: golgelendiriciler onceden derlenir
       const g = zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false), k = halka(null, null, halkaD, '#fff'); g.position.set(0, 0, 0); sahne.add(g); await ren.compileAsync(sahne, kam); g.scale.setScalar(.001); ren.render(sahne, kam); sahne.remove(g, k); birak(g); }
   } catch (x) { console.error(x); ren = null; }
-  h = hat(); h.onmessage = ({ data }) => { if (data?.v === 1) goster(data); }; h.postMessage('hazir');
+  h = hat(); h.onmessage = ({ data }) => { if (data?.v === 1) goster(data); if (data === 'tazele') { taze = true; if (!atislar.length) h.postMessage('bitti'); } }; h.postMessage('hazir'); // tazele: kagit acilinca sahne yeniden acilsin ki zar kagidin ustunde kalsin
 });

@@ -19,10 +19,10 @@ export const kurtS = (ad, y) => el('div', { className: 'at', title: 'Zarı hedef
 export const dcS = n => el('em', { className: 'sabit', title: 'Büyünden kurtulmak isteyenin geçmesi gereken sayı' }, 'DC ' + n);
 export const sutun = () => el('span', { className: 'sutun', ariaHidden: 'true' }, el('span', {}, 'isabet'), el('span', {}, 'hasar'));
 // Karakter kagidi: tek Owlbear penceresi, iki hal. Kucuk defter yanda durur (kx, ky), kitap istenince acilir (x, y, w, h). Hepsi hatirlanir.
-// Kitap solda acilir, sagda kalan bosluga zar duser. Ayni ad ile yeniden acmak pencereyi tasir ve boyutlandirir, icerik yenilenmez.
+// Defter sol altta, Players listesinin altinda belirir. Kitap solda acilir, sagda kalan bosluga zar duser. Ayni ad ile yeniden acmak pencereyi tasir ve boyutlandirir, icerik yenilenmez.
 export const kutu = e => e.kucuk ? [e.kx, e.ky, e.kw, e.kh] : [e.x, e.y, e.w, e.h];
 export async function pencereAc(id, y = {}) {
-  const [W, H] = await ekran(), n = oku('acik', []).filter(x => x !== id).length, sik = (a, v, b) => Math.round(Math.max(a, Math.min(v, b))), e = { kucuk: true, z: 1, kz: .95, kx: 8 + n * 292, ky: 60, kw: 290, kh: 316, w: Math.min(1056, W - 40), h: Math.min(620, H - 70), ...oku('kitap/' + id, {}), ...y };
+  const [W, H] = await ekran(), n = oku('acik', []).filter(x => x !== id).length, sik = (a, v, b) => Math.round(Math.max(a, Math.min(v, b))), e = { kucuk: true, z: 1, kz: .95, kx: 8 + n * 292, ky: H - 372, kw: 290, kh: 307, w: Math.min(1056, W - 40), h: Math.min(620, H - 70), ...oku('kitap/' + id, {}), ...y };
   e.w = sik(300, e.w, W - 8); e.h = sik(240, e.h, H - 8); e.x = sik(4, e.x ?? 8, W - e.w - 4); e.y = sik(4, e.y ?? (H - e.h) / 2, H - e.h - 4); e.kx = sik(0, e.kx, W - e.kw); e.ky = sik(0, e.ky, H - e.kh); yaz('kitap/' + id, e); const [x, u, w, h] = kutu(e);
   await OBR.popover.open({ id: PENCERE(id), url: `/dnd-sahne-kurucu/zar/pencere.html?v=${SURUM}&k=${id}`, width: w, height: h, anchorReference: 'POSITION', anchorPosition: { left: x, top: u }, anchorOrigin: { horizontal: 'LEFT', vertical: 'TOP' }, transformOrigin: { horizontal: 'LEFT', vertical: 'TOP' }, disableClickAway: true, hidePaper: true, marginThreshold: 0 }); return e;
 }

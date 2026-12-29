@@ -16,12 +16,13 @@ Canavar bilgileri System Reference Document 5.2.1'den alınmıştır (Wizards of
 
 ## DM Ekranı
 
-Sahne Kurucu'nun parçası (`src/dm`, `docs/dm`), pencere yalnız DM'de açılır. Açık sahnede canavar varken haritanın sağında durur, bütün canavarların kağıdını gösterir.
+Sahne Kurucu'nun parçası (`src/dm`, `docs/dm`), pencere yalnız DM'de açılır. Açık sahnede canavar ya da oyuncu varken haritanın sağında durur, bütün canavarların kağıdını gösterir.
 
 - `arka.js` arka plan sayfası: canavar varsa pencereyi açar, kalmayınca kapatır. `pencere.js` yer ve boy (kapalı ayraç, dar, geniş), tarayıcıda kalır. `ekran.js` arayüz. `liste.js` tokenleri kağıtla eşler.
 - Veri `docs/canavar-detay.json`. Eşleme sırası: tokendeki `io.github.enumanscgn.sahne/canavar`, sonra birebir ad, sonra Clash!'te tokene elle yazılmış kağıt. Hiçbiri yoksa DM listeden seçer, seçim tokene yazılır. Clash! Import'unun 2014 değerleri kullanılmaz.
 - Zar: `liste.js` içindeki `zarla` hamle metnindeki isabet, hasar ve diğer zarları bulur, kırmızı yazılır, basılınca `src/zar/kural.js` ile atılıp Zar Paneli'nin yayın kanalına gider (Zar Paneli odada açık olmalı). Yalnız saldırı hasarı kritikte iki kat olur, kurtarma zarlı hasar olmaz. "Gizli" ilk açılışta işaretlidir, atışı yalnız DM görür. `test/dm.test.mjs` 330 canavarın bütün zarlarını sınar.
 - Can Clash!'in token verisindedir. Cana basınca açılan kutu `canDegis` ile aynı veriye yazar: hasar önce geçici candan gider, can 0'ın altına ve en çok canın üstüne çıkmaz. Görünüş `docs/zar/tema.css` ile ortaktır. Zar sahnesine yerini `hat()` ile bildirir.
+- Oyuncular: `oyuncu.js` Zar Paneli'ndeki karakteri haritadaki tokenle eşler (tokendeki `io.github.enumanscgn.sahne/karakter`, yoksa ad, belirsizse eşlemez, DM elle bağlar). `arka.js` yalnız DM'in tarayıcısında kağıttaki en çok canı ve AC'yi tokene yazar (`…/kagitCan` en son yazılan değerler). Şu anki can tokende kalır, seviye atlayınca aradaki fark eklenir. Kağıt ayrıntısı `kagitlar.js` ile Zar Paneli'nin deposundan okunur, DM'in tarayıcısına gelmediyse bekler. Yeni sahneye konan token canı dolu başlar.
 - Can çubuğu: `cubuk.js` hesaplar, `arka.js` her tarayıcıda token altına yerel çizer (sahneye kaydedilmez). DM hepsinde `20/52` görür, gizli token soluktur. Oyuncu canavarda yalnız doluluğu görür, sayı görmez; gizli tokende hiçbir şey görmez. Clash!'in kendi çubuğu ayarlarından kapalı olmalı ("Disable HP Bars on Tokens"), yoksa iki çubuk üst üste gelir. Clash!'in "Show HP Numbers instead of Bar" seçeneği kullanılmaz, `/` işaretini bozuk kutu çiziyor.
 
 # Zar Paneli

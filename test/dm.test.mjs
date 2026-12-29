@@ -23,3 +23,13 @@ test('can çubuğu: sayı DM\'de, oyuncuda canavarın yalnız doluluğu', () => 
   A.equal(o.yazi, ''); A.equal(o.oran, d.oran); A.notEqual(imza(d), imza(cubuk(tk({ ...can(19, 52) }), 150, true)));
   A.equal(cubuk(tk({ ...can(8, 10), [C + 'tempHP']: 3, [B + '/tur']: 'oyuncu' }), 150, false).yazi, '8+3/10'); A.equal(cubuk(tk(can(5, 9), { visible: false }), 150, false), null); A.equal(cubuk(tk(can(5, 9), { visible: false }), 150, true).solgun, true);
   A.equal(cubuk(tk({}), 150, true), null); A.equal(cubuk(tk(can(-4, 9)), 150, true).oran, 0); });
+const O = await (async () => { const r = await build({ entryPoints: ['src/dm/oyuncu.js'], bundle: true, format: 'esm', write: false, loader: { '.json': 'json' } }); return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')); })();
+const kr = (id, ad, d, o = {}) => ({ id, ad, d, ...o }), yok_ = new Set();
+test('oyuncu: token kağıda adla ya da bağla eşlenir, belirsizse eşlenmez', () => {
+  const a = t('Borin'), b = t('x', { [O.KAR]: 'k2' }), K = [kr('k1', 'Borin Demirel'), kr('k2', 'Zeynep'), kr('k3', 'Kira')], r = O.esle([a, b], K, yok_); A.equal(r.bag.get('Borin').id, 'k1'); A.equal(r.bag.get('x').id, 'k2'); A.deepEqual(r.bos.map(k => k.id), ['k3']);
+  A.equal(O.esle([t('Kira'), t('Kira', {}, { id: 'i' })], [kr('k3', 'Kira')], yok_).bag.size, 0); A.equal(O.esle([t('Ali')], [kr('1', 'Ali Can'), kr('2', 'Ali Er')], yok_).bag.size, 0);
+  A.equal(O.esle([t('Bandit', { [C + 'isMonster']: true })], [kr('1', 'Bandit')], yok_).bag.size, 0); A.equal(G(t('Skeleton', { [ANAHTAR]: 'Skeleton', [O.KAR]: 'k1' })).length, 0); });
+test('oyuncu: can ve AC kağıttan gelir, hasar korunur, elle değişen kalır', () => {
+  const m = {}, k = kr('k1', 'Borin', { can: '12', ac: '14' }), oku = () => [m[C + 'currentHP'], m[C + 'maxHP'], m[C + 'armorClass']]; A.equal(O.esitle(m, 'id', k), true); A.deepEqual(oku(), [12, 12, 14]); A.equal(m[C + 'isMonster'], false); A.equal(O.esitle(m, 'id', k), false);
+  m[C + 'currentHP'] = 5; A.equal(O.esitle(m, 'id', k), false); k.d = { can: '20', ac: '15' }; A.equal(O.esitle(m, 'id', k), true); A.deepEqual(oku(), [13, 20, 15]);
+  m[C + 'maxHP'] = 25; A.equal(O.esitle(m, 'id', k), false); A.equal(oku()[1], 25); k.d = null; A.equal(O.esitle(m, 'id', k), false); m[C + 'currentHP'] = 0; k.d = { can: '30', ac: '15' }; O.esitle(m, 'id', k); A.deepEqual(oku().slice(0, 2), [0, 30]); });

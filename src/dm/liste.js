@@ -11,7 +11,7 @@ const tokenden = m => HAMLE.some(k => dolu(m[C(k)]) && m[C(k)][0]?.name !== 'KaÄ
 export function gruplar(items, DETAY) {
   const G = new Map();
   for (const x of items) {
-    if (x.layer !== 'CHARACTER') continue; const m = x.metadata || {}, tur = m[BIZ + '/tur'], mon = m[C('isMonster')]; if (tur === 'oyuncu') continue;
+    if (x.layer !== 'CHARACTER') continue; const m = x.metadata || {}, tur = m[BIZ + '/tur'], mon = m[C('isMonster')]; if (tur === 'oyuncu' || m[BIZ + '/karakter']) continue;
     const ad = (m[C('unitName')] || x.text?.plainText || x.name || '').trim(), etiketli = mon === true || tur === 'dusman' || tur === 'dost'; let k = DETAY[m[ANAHTAR]] ? m[ANAHTAR] : null, kaynak = 'srd';
     if (!k && mon === false && !etiketli) continue;
     if (!k) for (const a of [ad, x.name]) { const s = statTam(govde(a)); if (s && DETAY[s]) { k = s; kaynak = 'ad'; break; } }

@@ -1,6 +1,6 @@
 // Arka plan: odadaki herkeste gizlice acik durur. Atisi duyunca zar sahnesini acar, gecmise yazar.
 import OBR from '@owlbear-rodeo/sdk';
-import { ANAHTAR, KANAL, gecerli, yaziya } from './kural.js';
+import { ANAHTAR, KANAL, gecerli, formul } from './kural.js';
 import { oku, yaz, hat, SURE } from './depo.js';
 const MODAL = ANAHTAR + '/sahne';
 OBR.onReady(() => {
@@ -11,7 +11,7 @@ OBR.onReady(() => {
     try { await OBR.modal.open({ id: MODAL, url: `/dnd-sahne-kurucu/zar/sahne.html?v=${SURUM}`, fullScreen: true, hidePaper: true, hideBackdrop: true, disablePointerEvents: true }); } catch (e) { console.error(e); sozle(); }
   };
   // Sahne acilamazsa sonuc yine de gorunsun
-  const sozle = () => { clearTimeout(nobet); durum = 'kapali'; OBR.modal.close(MODAL).catch(() => {}); for (const r of kuyruk.splice(0)) OBR.notification.show(`${r.kim} ${r.ne}: ${yaziya(r).filter(x => !x[1]).map(x => x[0]).join('')} = ${r.toplam} ${r.son}`, 'INFO'); };
+  const sozle = () => { clearTimeout(nobet); durum = 'kapali'; OBR.modal.close(MODAL).catch(() => {}); for (const r of kuyruk.splice(0)) OBR.notification.show(`${r.kim} ${r.ne}: ${[formul(r), r.toplam].filter(x => x !== '').join(' = ')} ${r.son}`, 'INFO'); };
   h.onmessage = async ({ data }) => {
     if (data === 'hazir') { clearTimeout(nobet); durum = 'acik'; for (const r of kuyruk.splice(0)) h.postMessage(r); }
     if (data === 'bitti' && durum === 'acik') { durum = 'kapaniyor'; await OBR.modal.close(MODAL).catch(() => {}); durum = 'kapali'; if (kuyruk.length) ac(); }
@@ -19,7 +19,7 @@ OBR.onReady(() => {
   OBR.broadcast.onMessage(KANAL, ({ data: r }) => {
     if (!gecerli(r)) return;
     const g = oku('gecmis', []); if (g.some(x => x.id === r.id)) return;
-    yaz('gecmis', [{ ...r, an: Date.now() + (oku('ayar', {}).hizli ? 0 : SURE) }, ...g].slice(0, 40)); h.postMessage('gecmis');
+    yaz('gecmis', [{ ...r, an: Date.now() + (oku('ayar', {}).hizli ? 0 : durum === 'acik' ? SURE : SURE + 600) }, ...g].slice(0, 40)); h.postMessage('gecmis');
     if (durum === 'acik') h.postMessage(r); else { kuyruk.push(r); if (durum === 'kapali') ac(); }
   });
 });

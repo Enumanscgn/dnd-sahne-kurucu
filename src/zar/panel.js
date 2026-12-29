@@ -1,5 +1,5 @@
 import OBR from '@owlbear-rodeo/sdk';
-import { ANAHTAR, KANAL, STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, yaziya, dokum, mod, pb } from './kural.js';
+import { ANAHTAR, KANAL, STAT, STAT_TR, BECERI, TARIF, bosKarakter, duzelt, coz, at, yenidenAt, kritikMi, bonus, kisa, isaret, buyuDC, formul, dokum } from './kural.js';
 import { eslesen, birlestir, fark } from './kagit.js';
 import { oku, yaz, hat, SURE } from './depo.js';
 const $ = i => document.getElementById(i), ONEK = ANAHTAR + '/k/';
@@ -35,27 +35,30 @@ const atisYap = dene(async tarif => {
 });
 const dugme = (ad, alt, tarif, c = '') => el('button', { className: 'at ' + c, onclick: () => atisYap(tarif) }, el('span', {}, ad), alt ? el('em', {}, alt) : null);
 const guvenliKisa = f => { try { return kisa(f()); } catch { return '?'; } };
+// Zar cizimleri: [dis cizgi, ic cizgiler, sayinin y yeri]
+const SEKIL = { 4: ['M20 4L37 34H3z', '', 29], 6: ['M7 7h26v26H7z', '', 24.5], 8: ['M20 2l17 18-17 18L3 20z', 'M3 20h34', 17.5], 10: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5], 12: ['M20 2l13 5 5 13-5 13-13 5-13-5-5-13 5-13z', 'M20 10l10 7-4 12H14l-4-12zM20 2v8m18 10l-8-3m3 16l-7-4M7 33l7-4M2 20l8-3', 25], 20: ['M20 2l16 9v18l-16 9-16-9V11z', 'M20 9l11 18H9zM20 2v7M4 11l16-2 16 2M4 29l5-2-5-16m32 18l-5-2 5-16M9 27l11 11 11-11', 25], 100: ['M20 3l17 15v5L20 37 3 23v-5z', 'M20 3l9 19-9 6-9-6zM3 23l8-1m26 1l-8-1m-9 6v9', 21.5] };
+const ciziz = (t, o, ...c) => { const x = document.createElementNS('http://www.w3.org/2000/svg', t); for (const [a, b] of Object.entries(o)) x.setAttribute(a, b); x.append(...c); return x; };
+const zarSekli = d => { const [a, b, y] = SEKIL[d]; return ciziz('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ciziz('path', { d: a, class: 'dis' }), ciziz('path', { d: b, class: 'ic' }), ciziz('text', { x: 20, y, style: d === 100 ? 'font-size:9.5px' : d > 9 ? 'font-size:11px' : '' }, d === 100 ? '%' : String(d))); };
 
 function ciz() {
   const L = hepsi(), k = K(); if (!k && sec) { sec = ''; yaz('sec', ''); }
-  $('kim').replaceChildren(el('option', { value: '' }, L.length ? 'Karakterini seç' : 'Henüz karakter yok'), ...L.map(x => el('option', { value: x.id }, (x.gizli ? '🔒 ' : '') + (x.ad || 'Adsız')))); $('kim').value = sec;
-  $('duzenle').hidden = !k; $('karsila').hidden = !!k; $('k').hidden = !k; $('kritik').hidden = !k; $('kritikKutu').checked = krit;
+  $('kim').replaceChildren(el('option', { value: '' }, L.length ? 'Karakterini seç' : 'Zar Paneli'), ...L.map(x => el('option', { value: x.id }, (x.ad || 'Adsız') + (x.gizli ? ' (gizli)' : '')))); $('kim').value = sec;
+  $('duzenle').hidden = $('pdfB').hidden = !k; $('karsila').hidden = !!k; $('k').hidden = !k; $('kritikKutu').checked = krit;
   for (const b of $('yon').children) b.setAttribute('aria-pressed', String(+b.dataset.y === yon));
   if (k) {
     document.body.style.setProperty('--r', k.renk);
-    const B = f => { const t = f(); return isaret(bonus(t)); };
-    $('sal').replaceChildren(...k.sal.map(a => a.kurt ? dugme(a.ad, `${a.zar ? guvenliKisa(() => TARIF.hasar(k, a)) : ''}  ·  ${a.kurt}`, () => { if (!a.zar) throw new Error(`${a.ad} için atılacak zar yok`); return TARIF.hasar(K(), a); }, 'ana') : el('div', { className: 'cift' }, dugme(a.ad || 'Saldırı', B(() => TARIF.saldiri(k, a)), () => TARIF.saldiri(K(), a), 'ana'), a.zar ? dugme('Hasar', guvenliKisa(() => TARIF.hasar(k, a)), () => TARIF.hasar(K(), a), krit ? 'krit' : '') : null)),
-      ...(k.buyu ? [dugme('Büyü saldırısı', `${B(() => TARIF.buyu(k))}  ·  kurtarma DC ${buyuDC(k)}`, () => TARIF.buyu(K()), 'ana')] : []));
+    const B = f => { const t = f(); return isaret(bonus(t)); }, hasar = 'hasar' + (krit ? ' krit' : '');
+    $('sal').replaceChildren(...k.sal.map(a => el('div', { className: 'cift' }, a.kurt ? dugme(a.ad, a.kurt, () => { if (!a.zar) throw new Error(`${a.ad} için atılacak zar yok`); return TARIF.hasar(K(), a); }, 'ana') : dugme(a.ad || 'Saldırı', B(() => TARIF.saldiri(k, a)), () => TARIF.saldiri(K(), a), 'ana'), a.zar ? dugme('Hasar', guvenliKisa(() => TARIF.hasar(k, a)), () => TARIF.hasar(K(), a), hasar) : null)),
+      ...(k.buyu ? [el('div', { className: 'cift' }, dugme('Büyü saldırısı', B(() => TARIF.buyu(k)), () => TARIF.buyu(K()), 'ana'), el('div', { className: 'at hasar', title: 'Büyünden kurtulmak isteyen düşmanın geçmesi gereken sayı' }, el('span', {}, 'Büyü DC'), el('em', {}, String(buyuDC(k)))))] : []));
     if (!k.sal.length && !k.buyu) $('sal').append(el('small', {}, 'Silah yok. Kalem düğmesinden ekle.'));
     $('ozelB').hidden = !k.ozel.length; $('ozel').replaceChildren(...k.ozel.map(o => dugme(o.ad || 'Yetenek', guvenliKisa(() => TARIF.ozel(k, o)), () => TARIF.ozel(K(), o), krit && o.tur === 'hasar' ? 'krit' : '')));
     $('cok').replaceChildren(dugme('Initiative', B(() => TARIF.inisiyatif(k)), () => TARIF.inisiyatif(K())), dugme('Ölüm zarı', '', () => TARIF.olum(K())));
-    $('kur').replaceChildren(...STAT.map(s => dugme(s, B(() => TARIF.kurtarma(k, s)), () => TARIF.kurtarma(K(), s), k.kur.includes(s) ? 'usta' : '')));
-    $('stat').replaceChildren(...STAT.map(s => dugme(s, B(() => TARIF.stat(k, s)), () => TARIF.stat(K(), s)))); for (const x of [$('kur'), $('stat')]) [...x.children].forEach((b, i) => { b.title = STAT_TR[STAT[i]]; });
-    $('bec').replaceChildren(...BECERI.map(([b, , tr]) => { const d = dugme(b, B(() => TARIF.beceri(k, b)), () => TARIF.beceri(K(), b), k.bec[b] ? 'usta' : ''); d.firstChild.append(el('small', {}, tr)); return d; }));
+    $('stat').replaceChildren(...STAT.map(s => el('div', { title: STAT_TR[s] }, el('button', { className: 'ust1', onclick: () => atisYap(() => TARIF.stat(K(), s)) }, el('span', {}, s), el('em', {}, B(() => TARIF.stat(k, s)))), el('button', { className: 'kurt' + (k.kur.includes(s) ? ' usta' : ''), title: `${STAT_TR[s]} kurtarma (saving throw)`, onclick: () => atisYap(() => TARIF.kurtarma(K(), s)) }, 'Kurtarma', el('em', {}, B(() => TARIF.kurtarma(k, s)))))));
+    $('bec').replaceChildren(...BECERI.map(([b, , tr]) => { const d = dugme(b, B(() => TARIF.beceri(k, b)), () => TARIF.beceri(K(), b), k.bec[b] >= 1 ? 'usta' + (k.bec[b] > 1 ? ' cok' : '') : ''); d.firstChild.append(el('small', {}, tr)); return d; }));
   }
   const now = Date.now(), g = oku('gecmis', []).filter(r => r.an <= now);
   $('ilham').hidden = !(sonAtis && sonAtis.tur === 'd20' && !sonAtis.ilham && sonAtis.zar.some(z => z.d === 20));
-  $('gecmis').replaceChildren(...g.slice(0, 15).map(r => { const x = el('div', { className: 'g' + (r.isik > 0 ? ' iyi' : r.isik < 0 ? ' kotu' : ''), title: dokum(r) }, el('b', {}, r.kim || 'Zar'), ` ${r.gizli ? '🔒 ' : ''}${r.ne}${r.krit ? ' (kritik)' : ''}: `, ...yaziya(r).map(([m, b]) => b ? el('s', {}, m) : m), ' = ', el('strong', {}, String(r.toplam)), r.son ? ' ' + r.son : ''); x.style.setProperty('--r', r.renk); return x; }), ...(g.length ? [] : [el('small', {}, 'Henüz zar atılmadı.')]));
+  $('gecmis').replaceChildren(...g.slice(0, 15).map(r => { const at = r.zar.filter(z => z.b).map(z => z.g || z.s), x = el('div', { className: 'g' + (r.isik > 0 ? ' iyi' : r.isik < 0 ? ' kotu' : ''), title: dokum(r) }, el('div', {}, r.kim ? el('b', {}, r.kim + '  ') : null, r.ne + (r.krit ? ', kritik' : '') + (r.gizli ? ' (gizli)' : '')), el('div', { className: 'f' }, formul(r), at.length ? ` (diğer zar ${at.join(', ')})` : '', r.son ? ' ' + r.son.replace('!', '') : ''), el('strong', {}, String(r.toplam).replace('-', '−'))); x.style.setProperty('--r', r.renk); return x; }), ...(g.length ? [] : [el('small', {}, 'Henüz zar atılmadı.')]));
 }
 
 // ---- duzenleme
@@ -119,14 +122,14 @@ OBR.onReady(async () => {
   for (const b of $('ekler').querySelectorAll('button')) b.onclick = () => { $('ek').value = $('ek').value.trim() === b.textContent ? '' : b.textContent; ayarla({ ek: $('ek').value }); };
   $('kritikKutu').onchange = e => { krit = e.target.checked; ciz(); }; $('kim').onchange = e => { sec = e.target.value; yaz('sec', sec); krit = false; ciz(); };
   $('duzenle').onclick = () => { const k = K(); duzenle(k, !!k.gizli); }; for (const b of document.querySelectorAll('.yeni')) b.onclick = () => duzenle(bosKarakter()); $('kaydet').onclick = bitir; $('vazgec').onclick = kapat;
-  $('pdf').onchange = e => kagitAl(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); $('pdfB').classList.add('ust'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('pdfB').classList.remove('ust'); });
-  addEventListener('drop', e => { e.preventDefault(); $('pdfB').classList.remove('ust'); kagitAl(e.dataTransfer.files[0]); });
+  $('pdf').onchange = e => kagitAl(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('birakiliyor'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('birakiliyor'); });
+  addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('birakiliyor'); kagitAl(e.dataTransfer.files[0]); });
   $('kodVer').onclick = () => { $('kod').value = JSON.stringify(duzelt(taslak.k)); $('kod').select(); navigator.clipboard?.writeText($('kod').value).then(() => soyle('Kod kopyalandı', 'SUCCESS'), () => {}); };
   $('kodAl').onclick = dene(() => { let j; try { j = JSON.parse($('kod').value); } catch { throw new Error('Kod okunamadı, tamamını yapıştır'); } const k = duzelt(j); if (!k?.ad) throw new Error('Bu bir karakter kodu değil'); taslak.k = { ...k, id: taslak.k.id }; formCiz(); soyle('Kod yüklendi, şimdi Kaydet\'e bas', 'INFO'); });
-  $('zarSec').replaceChildren(...[4, 6, 8, 10, 12, 20, 100].map(d => el('button', { onclick: () => atisYap(() => TARIF.serbest(K(), `1d${d}`)) }, `d${d}`)));
+  $('zarSec').replaceChildren(...[4, 6, 8, 10, 12, 20, 100].map(d => el('button', { onclick: () => atisYap(() => TARIF.serbest(K(), `1d${d}`)), title: `d${d}`, ariaLabel: `d${d}` }, zarSekli(d))));
   const s = () => atisYap(() => TARIF.serbest(K(), $('serbest').value)); $('serbestAt').onclick = s; $('serbest').onkeydown = e => { if (e.key === 'Enter') s(); };
   $('ilham').onclick = dene(async () => { const r = yenidenAt(sonAtis); if (r) { sonAtis = null; $('ilham').hidden = true; await yolla(r); } });
   OBR.room.onMetadataChange(m => { oda = m; if (!taslak) ciz(); }); OBR.player.onChange(p => { const y = p.role === 'GM'; if (y !== dm) location.reload(); });
-  hat().onmessage = ({ data }) => { if (data === 'gecmis') setTimeout(() => { if (!taslak) ciz(); }, (ayar().hizli ? 0 : SURE) + 30); };
+  hat().onmessage = ({ data }) => { if (data === 'gecmis') setTimeout(() => { if (!taslak) ciz(); }, (ayar().hizli ? 0 : SURE + 600) + 30); };
   ciz(); $('govde').hidden = false;
 });

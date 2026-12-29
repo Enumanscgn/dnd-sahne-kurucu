@@ -139,3 +139,8 @@ export function gecerli(r) {
     && Array.isArray(r.zar) && r.zar.length <= 100 && r.zar.every(z => ZARLAR.includes(z?.d) && Number.isInteger(z.s) && z.s >= 1 && z.s <= z.d && (z.g === undefined || s(z.g)))
     && Array.isArray(r.sabit) && r.sabit.length < 40 && r.sabit.every(x => Array.isArray(x) && y(x[0]) && s(x[1])) && Array.isArray(r.notlar) && r.notlar.length < 9 && r.notlar.every(x => y(x));
 }
+// Kisa hesap: zarlar ve toplam bonus. Dorten cok zar tek sayida toplanir
+export function formul(r, hepsi) {
+  const b = r.sabit.reduce((a, x) => a + x[1], 0), L = r.zar.filter(z => !z.b).map(z => z.y * (z.g || z.s)), p = [], isr = n => (p.length ? (n < 0 ? ' − ' : ' + ') : n < 0 ? '−' : '') + Math.abs(n);
+  if (L.length > 4 && !hepsi) p.push(isr(L.reduce((a, x) => a + x, 0))); else for (const n of L) p.push(isr(n)); if (b) p.push(isr(b)); return p.length > 1 ? p.join('') : '';
+}

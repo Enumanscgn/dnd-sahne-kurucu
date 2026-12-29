@@ -1,23 +1,14 @@
-// Golge Hanceri'nin 20'si: karanlikta iki goz acilir, icinden bir kapuson belirir, bogaz hizasinda bir celik parlar ve tek hamlede ceker.
-// Govde, el, yuz yok: hepsi golge. Burada yalniz kapusonun kalibi (bir kez boyanir) ve hareketi var, dumani ve isigi tema-perde.js'deki "suikast" verir.
+// Golge Hanceri'nin 20'si: karanlikta iki goz acilir, dumanin icinden bir kapuson belirir, basini egip bakar, sonra butun golge ekrana dogru gelir ve dagilir.
+// Govde, yuz, silah yok: hepsi golge. Burada yalniz kapusonun kalibi (bir kez boyanir) ve hareketi var, dumani ve isigi tema-perde.js'deki "suikast" verir.
 // Birim zar yaricapi, zar (0,0)'da
 import * as T from 'three';
-export const ALAN = [-4, -1, 8, 7], KES = .68, ORTA = [0, 2.5], BOYUN = [0, 1.7]; // alan: sol, alt, en, boy. KES: kesigin parladigi an
-const PX = 96, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yum = x => x * x * (3 - 2 * x);
-// t, bicak x y aci gorunme, bas egimi, bas kaymasi, olcek
-const POZ = [
-  [-.06, -4.8, 1.3, 5, 0, 5, 0, .66],
-  [.16, -4.2, 1.42, 9, 0, -2, .05, 1.02],
-  [.32, -2.15, 1.5, 11, 1, -5, .05, 1],
-  [.5, -1.9, 1.48, 11, 1, -10, .1, 1.03],
-  [.61, -.35, 1.5, 8, 1, 7, .32, 1.07],
-  [.685, -4.3, 1.55, -3, 1, -9, -.42, 1.2],
-  [.86, -6.2, 1.8, 8, 0, -11, -.42, 1.13],
-  [1.3, -6.2, 1.8, 8, 0, -7, -.26, 1.06],
-  [1.9, -6.2, 1.8, 8, 0, -3, -.14, 1.03],
-  [2.7, -6.2, 1.8, 8, 0, 0, 0, .9]];
-const DIS = x => 1 - (1 - x) ** 3, EG = [DIS, DIS, yum, yum, x => x ** 2.2, DIS, yum, yum, yum];
+export const ALAN = [-4, -1, 8, 7], GEL = 1.3, ORTA = [0, 2.5], BOYUN = [0, 1.7], YUZ = 3; // alan: sol, alt, en, boy. GEL: ekrana dogru atildigi an. YUZ: buyumenin merkezi
+const PX = 96, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yum = x => x * x * (3 - 2 * x), DIS = x => 1 - (1 - x) ** 3;
+// t, bas egimi, bas kaymasi, olcek
+const POZ = [[-.06, 5, 0, .66], [.2, -1, .04, 1], [.5, -3, .04, 1.02], [1.0, -10, .08, 1.08], [1.24, 2, 0, .95], [1.9, 0, 0, 1.4]], EG = [DIS, yum, yum, yum, x => x * x];
 export const poz = t => { let i = 0; while (i < POZ.length - 2 && t > POZ[i + 1][0]) i++; const a = POZ[i], b = POZ[i + 1], e = EG[i](ara(a[0], b[0], t)); return a.map((x, k) => x + (b[k] - x) * e); };
+// uzakligi azaldikca buyur: yakin 1'den 10'a, dag 0'dan 1'e (dagilma), on: zarin ve yapragin onune gecisi
+export const gelis = t => { const s = ara(GEL - .06, GEL + .6, t) ** 1.7; return { yakin: 1 / (1 - .9 * s), dag: ara(GEL + .53, GEL + 1.17, t), on: yum(ara(GEL + .1, GEL + .3, t)) }; };
 
 // kalip: mavi kapusonun tamami, kirmizi agzinin ici, yesil kumasta isigin tutundugu kivrimlar
 let tex; export function kapuson() {

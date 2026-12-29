@@ -43,11 +43,11 @@ function boyut() { kam.clearViewOffset(); oran = Math.min(devicePixelRatio, oran
 
 // ---- yazi
 const e = (t, c, ...i) => { const x = document.createElement(t); if (c) x.className = c; x.append(...i); return x; };
-const MUHUR = new Set([1, 4, 5, 6, 8]), KESIK = '<svg class="kesik" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-6 94Q50 44 106 6Q54 54 -6 94z"/></svg>';
+const MUHUR = new Set([1, 4, 5, 6, 8]);
 function kart(r, uc, tip) {
   const iyi = r.isik > 0 || r.krit, k = e('div', `kart t${tip}` + (iyi ? ' iyi' : r.isik < 0 ? ' kotu' : '')), yer = e('div', 'yer'), t = e('strong', 'toplam', ' '), y = e('div', 'yazi', e('div', 'zemin'), e('div', 'ad', r.kim ? e('span', 'kim', r.kim) : '', e('span', 'ne', r.ne + (r.krit ? ', kritik' : ''))), t, e('div', 'cizgi'), e('div', 'formul', formul(r, !uc) || '\u00a0'));
   if (r.son) y.append(e('div', 'son', r.son.replace('!', ''))); if (r.notlar.length || r.gizli) y.append(e('div', 'not', [...r.notlar, r.gizli ? 'yalnız sen görüyorsun' : ''].filter(Boolean).join(', ')));
-  if (iyi) MUHUR.has(tip) ? y.append(e('i', 'muhur')) : y.insertAdjacentHTML('beforeend', tip === 7 ? KESIK : DAMGA); if (r.isik < 0) y.append(e('i', 'leke')); k.style.setProperty('--r', r.renk); k.append(yer, y); $('kartlar').append(k); return { k, yer, t, y };
+  if (iyi && tip !== 7) MUHUR.has(tip) ? y.append(e('i', 'muhur')) : y.insertAdjacentHTML('beforeend', DAMGA); if (r.isik < 0) y.append(e('i', 'leke')); k.style.setProperty('--r', r.renk); k.append(yer, y); $('kartlar').append(k); return { k, yer, t, y };
 }
 
 // ---- bos yer: Owlbear pencereleri (karakter kagidi) hep bu sahnenin ustunde cizilir. Zar arkada kalmasin diye bos yere duser, yer yoksa kagit kisa sure solar

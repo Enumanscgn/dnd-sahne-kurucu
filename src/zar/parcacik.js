@@ -11,7 +11,7 @@ export function parcaciklar(sahne) {
   return {
     m, ekle(o) { c.set(o.renk); L[bas] = { x: o.x, y: o.y, z: o.z, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, g: o.g || 0, s: o.s || .96, b: o.b, by: o.by || 0, a: o.a ?? 1, t: 0, o: o.o, r: c.r, gr: c.g, bl: c.b, toz: !!o.toz, zem: !!o.zem }; bas = (bas + 1) % N; },
     adim(dt) { let var_ = false;
-      for (let i = 0; i < N; i++) { const q = L[i]; if (!q) { boy[i] = 0; continue; } var_ = true; q.t += dt; if (q.t >= q.o) { L[i] = null; boy[i] = 0; continue; }
+      for (let i = 0; i < N; i++) { const q = L[i]; if (!q) { boy[i] = renk[i * 4 + 3] = 0; continue; } var_ = true; q.t += dt; if (q.t >= q.o) { L[i] = null; boy[i] = renk[i * 4 + 3] = 0; continue; }
         const s = Math.pow(q.s, dt * 60); q.vx *= s; q.vy = q.vy * s - q.g * dt; q.vz *= s; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.zem && q.y < .03) { q.y = .03; q.vy *= -.35; }
         const o = q.t / q.o, a = q.a * Math.min(1, o * 12) * (1 - o * o); poz.set([q.x, q.y, q.z], i * 3); renk.set([q.r, q.gr, q.bl, q.toz ? -a : a], i * 4); boy[i] = q.b + q.by * o; }
       for (const k of ['position', 'aRenk', 'aBoy']) g.attributes[k].needsUpdate = true; return var_; } };
@@ -23,9 +23,9 @@ export function cizgiler(sahne, kam) {
   const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.renderOrder = 6; m.frustumCulled = false; sahne.add(m);
   const c = new T.Color(), v = new T.Vector3(), e = new T.Vector3(), p = new T.Vector3();
   return { ekle(o) { c.set(o.renk); L[bas] = { p: new T.Vector3(o.x, o.y, o.z), v: new T.Vector3(o.vx, o.vy, o.vz), g: o.g || new T.Vector3(), s: o.s ?? .985, t: 0, o: o.o, k: o.k || .03, u: o.u || .035, r: c.r, gr: c.g, b: c.b, ak: o.ak ?? .6 }; bas = (bas + 1) % N; },
-    adim(dt) { for (let i = 0; i < N; i++) { const q = L[i], j = i * 12; if (!q || (q.t += dt) >= q.o) { L[i] = null; if (poz[j] !== 1e4) poz.fill(1e4, j, j + 12); continue; }
+    adim(dt) { let var_ = false; for (let i = 0; i < N; i++) { const q = L[i], j = i * 12; if (!q || (q.t += dt) >= q.o) { L[i] = null; if (poz[j] !== 1e4) poz.fill(1e4, j, j + 12); continue; } var_ = true;
         q.v.multiplyScalar(Math.pow(q.s, dt * 60)).addScaledVector(q.g, dt); q.p.addScaledVector(q.v, dt); const o = q.t / q.o, a = (1 - o * o), b = q.k * (1 - o * .6); v.copy(q.v).multiplyScalar(-q.u); e.copy(kam.position).sub(q.p).cross(q.v).normalize().multiplyScalar(b);
         p.copy(q.p).add(e).toArray(poz, j); p.copy(q.p).sub(e).toArray(poz, j + 3); p.copy(q.p).add(v).addScaledVector(e, .15).toArray(poz, j + 6); p.copy(q.p).add(v).addScaledVector(e, -.15).toArray(poz, j + 9);
         const ak = Math.max(0, q.ak * (1 - o * 2.4)); for (let k = 0; k < 4; k++) { const s = k < 2 ? a : a * .25; renk[j + k * 3] = (q.r + (1 - q.r) * ak) * s; renk[j + k * 3 + 1] = (q.gr + (1 - q.gr) * ak * .9) * s; renk[j + k * 3 + 2] = (q.b + (1 - q.b) * ak * .8) * s; } }
-      g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; } };
+      g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; return var_; } };
 }

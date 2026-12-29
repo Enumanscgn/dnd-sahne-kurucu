@@ -18,7 +18,10 @@ const POZ = [
 const EG = [x => 1 - (1 - x) ** 3, x => x * x * (3 - 2 * x), x => x, x => x * x * (3 - 2 * x), x => x ** 2.2, x => 1 - (1 - x) ** 2, x => 1 - (1 - x) ** 3, x => x, x => x * x * (3 - 2 * x)];
 const poz = t => { let i = 0; while (i < POZ.length - 2 && t > POZ[i + 1][0]) i++; const a = POZ[i], b = POZ[i + 1], e = EG[i](ara(a[0], b[0], t)); return a.map((x, k) => x + (b[k] - x) * e); };
 
+// tuval pahali: biten atisinki saklanir, sonraki onu kullanir
+const bos = [];
 export function suikastci() {
+  if (bos.length) return bos.pop();
   const c = document.createElement('canvas'); c.width = Math.round(ALAN[2] * PX); c.height = Math.round(ALAN[3] * PX); const x = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.premultiplyAlpha = true; tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter; tex.colorSpace = T.NoColorSpace;
   x.setTransform(PX, 0, 0, -PX, -ALAN[0] * PX, (ALAN[1] + ALAN[3]) * PX); x.lineJoin = x.lineCap = 'round'; let son = null;
   // yol: [x, y] cizgi, [ax, ay, bx, by, x, y] egri
@@ -69,5 +72,5 @@ export function suikastci() {
       const P = this.P = poz(t), hiz = son === null ? 0 : Math.hypot(P[1] - poz(t - dt)[1], P[2] - poz(t - dt)[2]); son = t; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); govde(P, t); bas(P);
       // hizli cekiste kol ve bicak arkasinda silik kopyalar birakir
       if (hiz > .25 && t > .1) for (let i = 5; i > 0; i--) { x.globalAlpha = .2; kol(poz(t - dt * i / 5)); } x.globalAlpha = 1; kol(P); tex.needsUpdate = true; },
-    birak() { tex.dispose(); } };
+    birak() { son = null; bos.push(this); } };
 }

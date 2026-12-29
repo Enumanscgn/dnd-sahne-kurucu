@@ -62,7 +62,7 @@ export const TEMALI = {
     cik3(S, a, z, p, b) { if (R() < .5) tozat(S, p, b, 1, 1.4, '#3a0509', .2); if (a.ozel >= 0 && R() < .1) this.yarasa(S, p, b * .7, 1, 0); } },
 
   // 7. Golge Hanceri: havada kaybolur, yapragin ustunde golgeden cikar. 20'de karanlikta iki goz acilir, kapusonlu suikastci karsidan cikip bicagini bogaz hizasinda ceker. 1'de duman olur, geriye saplanmis bir hancer kalir
-  7: { hazir: () => [suikast(), savur(), golge(), hancer()], cik: 560, sarj: 400, dus: 110,
+  7: { hazir: () => { const A = suikastci(), P = suikast(); A.kare(.3, .016); A.birak(); P.material.uniforms.uAdam.value = A.tex; return [P, savur(), golge(), hancer()]; }, cik: 560, sarj: 400, dus: 110,
     is(S, p, b, n, h, a = .3) { tozat(S, p, b, n, h, ['#07090d', '#0f131a', '#1a212c'], a); },
     carp(S, a, c, z, k) { yerToz(S, c, z.boy, Math.min(7, Math.round(c.g * .6)) * k, '#12151b', .2); if (c.g > 6) for (let i = 0; i < 5 * k; i++) { const y = R() * 6.28, h = 3 + R() * 5; S.kiv.ekle({ x: c.x, y: .1, z: c.z, vx: Math.cos(y) * h, vy: 1 + R() * 2.5, vz: Math.sin(y) * h, g: new T.Vector3(0, -14, 0), s: .95, o: .12 + R() * .18, k: .012, u: .05, ak: .7, renk: '#a6d6e8' }); } },
     iz(S, a, z, p) { S.toz.ekle({ x: p.x, y: p.y, z: p.z, vx: (R() - .5) * .4, vy: .12, vz: (R() - .5) * .4, b: z.boy * 1.5, by: z.boy * .6, o: .28 + R() * .22, a: .3, toz: true, renk: '#06080c' }); },

@@ -83,12 +83,13 @@ const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), q2 = 
 const yeri = (x, y, o) => o.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(kam).sub(kam.position).normalize().multiplyScalar(UZAK / Math.max(.2, o.dot(arka) * -1)).add(kam.position);
 function kare(t) {
   const dt = Math.min(.05, Math.max(0, (t - onceki) / 1000)); if (t - onceki > 42) yavas++; else yavas = Math.max(0, yavas - .25); onceki = t; if (yavas > 14 && oran > 1 && ren) { oran = 1; yavas = 0; boyut(); }
-  if (ren) { kam.matrixWorld.extractBasis(sag, ust, arka); for (const a of atislar) if (a.zar.length) try { zarlar(a, t, dt); } catch (x) { console.error(x); temizle(a); } toz.adim(dt); kiv.adim(dt); ucus.adim(dt); // zar bozulsa da sonuc yazisi cikar
+  // atis bitse de havada kalan tanecik, yaprak ve yarasalar sonene kadar dongu surer. Yoksa son kare haritanin ustunde donup kalir
+  let ucan = false; if (ren) { kam.matrixWorld.extractBasis(sag, ust, arka); for (const a of atislar) if (a.zar.length) try { zarlar(a, t, dt); } catch (x) { console.error(x); temizle(a); } ucan = [toz, kiv, ucus].map(x => x.adim(dt)).some(Boolean); // zar bozulsa da sonuc yazisi cikar
     simsek.intensity *= Math.pow(.92, dt * 60); }
   S.sars = S.sars > .25 ? S.sars * Math.pow(.86, dt * 60) : 0; document.body.style.transform = S.sars ? `translate(${(Math.sin(t * .11) * S.sars).toFixed(1)}px,${(Math.sin(t * .087 + 1) * S.sars).toFixed(1)}px)` : '';
   for (const a of atislar) { const o = t - a.bas; if (a.hal === 0 && o >= a.var) { a.hal = 1; a.k.classList.add('acik'); a.say = t; } if (a.hal === 1) sayac(a, t); if (a.hal === 2 && t > a.son) bitir(a); }
   if (ren) ren.render(sahne, kam);
-  if (atislar.length) requestAnimationFrame(kare); else { calisiyor = false; document.body.style.transform = ''; }
+  if (atislar.length || ucan) requestAnimationFrame(kare); else { calisiyor = false; document.body.style.transform = ''; }
 }
 // Once zarin kendisi, sonra bonusla birlikte toplam
 function sayac(a, t) {
@@ -124,7 +125,7 @@ function zarlar(a, t, dt) {
 function temizle(a) { for (const z of a.zar) { sahne.remove(z.g, z.gl, z.ga); birak(z.g); z.gl.material.dispose(); z.ga.material.dispose(); } for (const m of a.cop) { sahne.remove(m); m.birak ? m.birak() : m.material?.dispose(); } a.zar = []; a.cop = []; }
 function bitir(a) {
   if (a.hal === 3) return; a.hal = 3; a.cik = performance.now(); a.k.classList.add('git');
-  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { ren?.clear(); clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); h.postMessage({ sol: false }); sor(); } }, 560);
+  setTimeout(() => { temizle(a); a.k.remove(); atislar = atislar.filter(x => x !== a); if (!atislar.length) { clearTimeout(sonra); sonra = setTimeout(() => { if (!atislar.length) h.postMessage('bitti'); }, BOS); h.postMessage({ sol: false }); sor(); } }, 560);
 }
 // Ilk atis takilmasin: tipin golgelendiricileri onceden derlenir ve elde tutulur. Once atilan zarin tipi, sonra sirayla oburleri
 const elde = [];

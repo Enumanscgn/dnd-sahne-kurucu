@@ -26,5 +26,5 @@ export function ucusanlar(sahne) {
     adim(dt) { let n = 0; L = L.filter(o => { if (o.gec > 0) { o.gec -= dt; return true; } return (o.t += dt) < o.o; });
       for (const o of L) { if (o.gec > 0) continue; const s = Math.pow(o.s, dt * 60), k = o.t / o.o; o.v.multiplyScalar(s); if (o.g) o.v.addScaledVector(o.g, dt); o.p.addScaledVector(o.v, dt); if (o.salin) o.p.x += Math.sin(o.t * 3.1 + o.f) * o.salin * dt; o.q.premultiply(q.setFromAxisAngle(o.e, o.h * dt)); o.f += o.kan * dt;
         poz.set([o.p.x, o.p.y, o.p.z, (o.b + o.by * k) * Math.min(1, k * 14 + .3)], n * 4); o.q.toArray(don, n * 4); renk.set([o.r, o.gr, o.bl, o.a * Math.min(1, k * 20) * (1 - Math.max(0, (k - .75) * 4))], n * 4); bil.set([o.tur, o.f], n * 2); n++; }
-      g.instanceCount = n; m.visible = n > 0; if (n) for (const k in A) g.attributes[k].needsUpdate = true; } };
+      g.instanceCount = n; m.visible = n > 0; if (n) for (const k in A) g.attributes[k].needsUpdate = true; return L.length > 0; } };
 }

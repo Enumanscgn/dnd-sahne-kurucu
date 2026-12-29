@@ -8,7 +8,7 @@ const KANAL = ANAHTAR + '/kagit', PARCA = 9000, bekle = t => new Promise(r => se
 const cevir = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
 export const sikistir = async d => { const b = await cevir(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw')); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
 export const ac = async s => JSON.parse(new TextDecoder().decode(await cevir(Uint8Array.from(atob(s), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))));
-export const ayrintiAl = k => { const x = k?.kv && oku('kagit/' + k.id, null); return x?.kv === k?.kv ? x.d : null; };
+export const ayrintiAl = k => { const x = k?.kv && oku('kagit/' + k.id, null); return x && x.kv === k.kv ? x.d : null; };
 export const ayrintiKoy = (id, d) => { const kv = ozet(d); if (!yaz('kagit/' + id, { kv, d })) throw new Error('Tarayıcı kağıdı kaydetmeye izin vermedi'); return kv; };
 // h: ayni tarayicidaki pencerelere haber. Donen islev eksik kagitlari ister.
 export function paylasim(h) {

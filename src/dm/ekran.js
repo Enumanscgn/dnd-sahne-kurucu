@@ -4,13 +4,25 @@ import { el, cizim, dene, gonder } from '../zar/arayuz.js';
 import { hat, oku as zarOku, SURE } from '../zar/depo.js';
 import { at, coz, kritikMi } from '../zar/kural.js';
 import CANAVAR from '../canavar.json';
+import { canDegis } from '../cekirdek.js';
 import { ANAHTAR, gruplar, isaret, mod, yok, hiz, zarla, dolum, beceriler, d20, satirla } from './liste.js';
 import { ID, oku, yaz, kutu, pencereAc, SAG } from './pencere.js';
 const $ = i => document.getElementById(i), B = document.body, STAT = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-let DETAY = {}, G = [], e, r = [0, 0, 0, 0], secili = new Set(), h, son = '', yon = 0, krit = false, mesgul = false;
+let DETAY = {}, G = [], e, r = [0, 0, 0, 0], secili = new Set(), h, son = '', yon = 0, krit = false, mesgul = false, canId = null;
 
-const canS = (t, no) => el('span', { className: 'can' + (t.can === 0 ? ' dustu' : t.max && t.can <= t.max / 2 ? ' yarim' : '') + (secili.has(t.id) ? ' sec' : ''), title: `${t.ad}${t.max ? `: can ${t.can}/${t.max}${t.gec ? `, geçici ${t.gec}` : ''}` : ': Clash! canı yok'}${t.gizli ? ', oyunculara gizli' : ''}` },
-  no ? el('i', {}, t.ozel ? t.ad : t.no || '•') : null, t.max ? el('b', {}, String(t.can)) : '?', t.max ? `/${t.max}` : '', t.gec ? ` +${t.gec}` : '');
+const canS = (t, no) => { // cana basinca kagitta hasar ve iyilesme kutusu acilir
+  const ne = `${t.ad}${t.max ? `: can ${t.can}/${t.max}${t.gec ? `, geçici ${t.gec}` : ''}. Değiştirmek için bas` : ': Clash! canı yok'}${t.gizli ? ', oyunculara gizli' : ''}`, ic = [no ? el('i', {}, t.ozel ? t.ad : t.no || '•') : null, t.max ? el('b', {}, String(t.can)) : '?', t.max ? `/${t.max}` : '', t.gec ? ` +${t.gec}` : ''], c = 'can' + (t.can === 0 ? ' dustu' : t.max && t.can <= t.max / 2 ? ' yarim' : '') + (secili.has(t.id) ? ' sec' : '') + (t.id === canId ? ' acik' : '');
+  return t.max ? el('button', { className: c, title: ne, onclick: x => { x.stopPropagation(); const g = G.find(g => g.L.some(y => y.id === t.id)); canId = canId === t.id && g?.k === e.sec ? null : t.id; if (g && g.k !== e.sec) e = yaz({ sec: g.k }); ciz(); const n = $('canN'); if (n) { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); n.focus(); n.select(); } } }, ...ic) : el('span', { className: c, title: ne }, ...ic);
+};
+const canYaz = yon => dene(async () => {
+  const n = Math.min(9999, Math.abs(parseInt($('canN').value, 10) || 0)); if (!n || !canId) return; let s = null, ad = ''; $('canN').value = '';
+  await OBR.scene.items.updateItems([canId], L => { for (const x of L) { s = canDegis(x.metadata, yon * n); ad = x.metadata['com.battle-system.clash/clash_unitName'] || x.name; } });
+  if (s?.dustu) OBR.notification.show(`${ad} 0 cana düştü`, 'WARNING'); yenile(await OBR.scene.items.getItems()); $('canN')?.focus();
+});
+function canKutu(g) {
+  const t = g.L.find(t => t.id === canId && t.max); if (!t) return null;
+  return el('div', { className: 'canK' }, g.L.length > 1 || t.ozel ? el('span', {}, t.ad) : null, el('input', { id: 'canN', type: 'number', min: 0, inputMode: 'numeric', placeholder: 'Kaç', ariaLabel: `${t.ad} için miktar`, onkeydown: x => { if (x.key === 'Enter') canYaz(-1)(); if (x.key === 'Escape') { canId = null; x.target.blur(); ciz(); } } }), el('button', { className: 'birinci', title: 'Candan düş (Enter)', onclick: canYaz(-1) }, 'Hasar'), el('button', { title: 'Can ekle', onclick: canYaz(1) }, 'İyileş'));
+}
 const canlar = g => el('span', { className: 'canlar' }, ...g.L.map(t => canS(t, g.L.length > 1 || t.ozel)));
 // ---- atis: Zar Paneli'nin hattina gonderir, zari o cizer. Kirmizi sayi basilir
 const kim = g => { const L = g.L.filter(t => secili.has(t.id)); return (L.length === 1 ? L[0] : g.L.length === 1 ? g.L[0] : g).ad.slice(0, 60); };
@@ -36,24 +48,26 @@ function bagla(g, acik) {
 }
 function kagit(g) {
   const d = g.kagit, tek = g.L.length === 1 && g.L[0], K = el('article', { className: 'kagit' }); K.dataset.k = g.k;
-  if (!d) { K.append(el('h1', {}, g.ad), canlar(g), el('p', { className: 'not' }, 'Bu adda bir 2024 canavarı yok. Hangi kağıdı kullanacağını seç, bir daha sormam.'), bagla(g, true)); return K; }
+  if (!d) { K.append(el('h1', {}, g.ad), canlar(g), canKutu(g) || '', el('p', { className: 'not' }, 'Bu adda bir 2024 canavarı yok. Hangi kağıdı kullanacağını seç, bir daha sormam.'), bagla(g, true)); return K; }
   const ini = Math.max(CANAVAR[g.k]?.[2] ?? -9, mod(d.dexScore)), dl = L => (L = L.filter(x => !yok(x[1]))).length ? el('dl', {}, ...L.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, ...[b].flat())])) : null,
     savunma = [['Zayıf', d.damageVulnerabilities], ['Dirençli', d.damageResistances], ['Etkilenmez', [d.damageImmunities, d.conditionImmunities].filter(x => !yok(x)).join('; ')]], bilgi = [['Beceri', yok(d.skills) ? '' : parca(g, beceriler(d.skills))], ['Duyular', d.senses], ['Diller', d.languages], ['Not', d.unitDesc]];
   const bol = (b, L, ek) => L?.length ? [el('h2', {}, b), ek ? el('p', { className: 'etiket' }, ek) : null, ...L.map(hamle(g))] : [];
   K.append(...[el('header', {}, el('div', {}, el('h1', { className: g.ad.length > 17 ? 'uzun' : '' }, g.ad), el('p', { className: 'alt1' }, [[d.unitSize, d.unitType].filter(Boolean).join(' '), d.challengeRating != null && `CR ${d.challengeRating}`].filter(Boolean).join(', '))), kalkan(tek?.ac || d.armorClass)),
-    el('div', { className: 'ozet' }, canlar(g), el('span', { title: 'Initiative: sıra zarına eklenir' }, 'sıra ', zr(g, isaret(ini), d20('Initiative', ini, 'DEX')))), hiz(d) ? el('p', { className: 'hiz' }, 'Hız ', el('b', {}, hiz(d)), ' feet') : null,
+    el('div', { className: 'ozet' }, canlar(g), el('span', { title: 'Initiative: sıra zarına eklenir' }, 'sıra ', zr(g, isaret(ini), d20('Initiative', ini, 'DEX')))), canKutu(g), hiz(d) ? el('p', { className: 'hiz' }, 'Hız ', el('b', {}, hiz(d)), ' feet') : null,
     el('table', {}, el('tr', {}, el('td', {}), ...STAT.map(s => el('th', { scope: 'col' }, s.toUpperCase()))), el('tr', {}, el('th', { scope: 'row' }, 'bonus'), ...STAT.map(s => el('td', { title: `${s.toUpperCase()} ${d[s + 'Score']}` }, zr(g, isaret(mod(d[s + 'Score'])), d20(`${s.toUpperCase()} kontrolü`, mod(d[s + 'Score']), s.toUpperCase()))))), el('tr', {}, el('th', { scope: 'row' }, 'kurtarma'), ...STAT.map(s => { const m = mod(d[s + 'Score']), v = Number(d[s + 'Save'] ?? m); return el('td', { className: v > m ? 'usta' : '' }, zr(g, isaret(v), d20(`${s.toUpperCase()} kurtarma`, v, s.toUpperCase()))); }))),
     dl(savunma),
     ...bol('Aksiyon', [...(d.standardActions || []), ...(d.spellActions || [])]), ...bol('Bonus aksiyon', d.bonusActions), ...bol('Reaksiyon', d.reactions), ...bol('Efsanevi aksiyon', d.legendaryActions, d.legendaryDescription), ...bol('Özellikler', d.specialAbilities), ...(bilgi.some(x => !yok(x[1])) ? [el('h2', {}, 'Bilgi'), dl(bilgi)] : []),
     el('p', { className: 'kaynak' }, g.kaynak === 'token' ? 'Kağıt Clash!\'te bu tokene yazılandan geldi.' : 'SRD 5.2.1 (2024), Wizards of the Coast, CC-BY-4.0'), bagla(g)].filter(Boolean)); return K;
 }
-const satir = g => { const b = el('button', { className: 'satir', onclick: () => { e = yaz({ sec: g.k }); ciz(true); } }, el('span', { className: 'ad' }, g.ad), g.L.length > 1 ? el('small', {}, `${g.L.length} tane`) : null, canlar(g)); b.setAttribute('aria-pressed', String(g.k === e.sec)); return b; };
+const satir = g => { const ad = el('button', { className: 'ad' }, g.ad), b = el('div', { className: 'satir', onclick: () => { e = yaz({ sec: g.k }); ciz(true); } }, ad, g.L.length > 1 ? el('small', {}, `${g.L.length} tane`) : null, canlar(g)); b.classList.toggle('secik', g.k === e.sec); ad.setAttribute('aria-pressed', String(g.k === e.sec)); return b; };
 function ciz(basa) {
+  const cn = $('canN'), cv = cn?.value, cf = cn && document.activeElement === cn; if (canId && !G.some(g => g.L.some(t => t.id === canId))) canId = null;
   B.dataset.hal = e.hal; B.style.setProperty('--z', e.z); const ad = document.activeElement?.closest?.('.bagla'); if (ad && basa === undefined) return; // yazarken alttan cekme
   $('sayi').textContent = G.reduce((a, g) => a + g.L.length, 0); if (e.hal === 'kapali') return;
   if (!G.some(g => g.k === e.sec)) e.sec = G[0]?.k; const eski = [...document.querySelectorAll('.kagit')].map(x => [x.dataset.k, x.scrollTop]), ls = $('liste').scrollTop, genis = e.hal === 'genis';
   $('liste').replaceChildren(...(genis ? [] : G.map(satir))); $('kagitlar').replaceChildren(...(genis ? G : G.filter(g => g.k === e.sec)).map(kagit)); $('liste').scrollTop = ls;
   if (!basa) for (const [k, s] of eski) { const x = [...document.querySelectorAll('.kagit')].find(x => x.dataset.k === k); if (x) x.scrollTop = s; }
+  if (cn && $('canN')) { $('canN').value = cv; if (cf) $('canN').focus({ preventScroll: true }); }
   $('genislet').title = genis ? 'Tek kağıda dön' : 'Bütün kağıtları yan yana aç'; $('genislet').setAttribute('aria-pressed', String(genis));
 }
 const ozet = () => JSON.stringify([G.map(g => [g.k, g.kaynak, g.L]), [...secili]]);

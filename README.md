@@ -21,7 +21,7 @@ Sahne Kurucu'nun parçası (`src/dm`, `docs/dm`), yalnız DM'de açılır. Açı
 - `arka.js` arka plan sayfası: canavar varsa pencereyi açar, kalmayınca kapatır. `pencere.js` yer ve boy (kapalı ayraç, dar, geniş), tarayıcıda kalır. `ekran.js` arayüz. `liste.js` tokenleri kağıtla eşler.
 - Veri `docs/canavar-detay.json`. Eşleme sırası: tokendeki `io.github.enumanscgn.sahne/canavar`, sonra birebir ad, sonra Clash!'te tokene elle yazılmış kağıt. Hiçbiri yoksa DM listeden seçer, seçim tokene yazılır. Clash! Import'unun 2014 değerleri kullanılmaz.
 - Zar: `liste.js` içindeki `zarla` hamle metnindeki isabet, hasar ve diğer zarları bulur, kırmızı yazılır, basılınca `src/zar/kural.js` ile atılıp Zar Paneli'nin yayın kanalına gider (Zar Paneli odada açık olmalı). Yalnız saldırı hasarı kritikte iki kat olur, kurtarma zarlı hasar olmaz. "Gizli" ilk açılışta işaretlidir, atışı yalnız DM görür. `test/dm.test.mjs` 330 canavarın bütün zarlarını sınar.
-- Can Clash!'ten okunur, ekran canı değiştirmez. Görünüş `docs/zar/tema.css` ile ortaktır. Zar sahnesine yerini `hat()` ile bildirir.
+- Can Clash!'in token verisindedir. Cana basınca açılan kutu `canDegis` ile aynı veriye yazar: hasar önce geçici candan gider, can 0'ın altına ve en çok canın üstüne çıkmaz. Görünüş `docs/zar/tema.css` ile ortaktır. Zar sahnesine yerini `hat()` ile bildirir.
 
 # Zar Paneli
 

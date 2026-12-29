@@ -1,9 +1,10 @@
-// Zar tiplerinin kendi davranisi: ilk ucunu oyuncular secer, dorduncusu yalniz DM'in. carp: yere vurus, iz: yuvarlanirken, indi: yapraga konus, dolu: 20 oncesi dolus, yirmi / bir: ozel anlar, cik3: kaybolurken, kare: her karede, hazir: onceden derlenecek perdeler
+// Zar tiplerinin kendi davranisi: 4 yalniz DM'in, oburlerini herkes secer (5 ve sonrasi tema.js). carp: yere vurus, iz: yuvarlanirken, indi: yapraga konus, dolu: 20 oncesi dolus, yirmi / bir: ozel anlar, cik3: kaybolurken, kare: her karede, hazir: onceden derlenecek perdeler
 // cik, sarj, dus: havalanma, 20'de bekleme ve inis suresi (ms)
 import * as T from 'three';
 import { alev, BOY, parcala, gunes } from './olay.js';
 import { goz, bosluk } from './karanlik.js';
 import { ince, MOR } from './govde.js';
+import { TEMALI } from './tema.js';
 const R = Math.random, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), v = new T.Vector3(), q = new T.Quaternion();
 const tozKaldir = (S, c, b, n, renk, a = .15) => { for (let i = 0; i < n; i++) { const y = R() * 6.28, h = .7 + R() * 1.9; S.toz.ekle({ x: c.x + Math.cos(y) * b * .5, y: .1, z: c.z + Math.sin(y) * b * .5, vx: Math.cos(y) * h, vy: .3, vz: Math.sin(y) * h, s: .91, b: .45 * b, by: 1.3 * b, o: .5 + R() * .4, a, toz: true, renk }); } };
 // zarin yapraga degdigi yerden iki yana toz
@@ -13,7 +14,7 @@ const kopya = z => '#' + z.g.userData.U.uKor.value.getHexString();
 // kivilcim rengi: kirmizida turuncuya calan kor, obur renklerde oyuncunun rengi
 const korR = z => { const h = {}, c = z.g.userData.U.uKor.value.clone(); c.getHSL(h); return '#' + c.setHSL(h.h < .1 || h.h > .92 ? .014 : h.h, .95, .5).getHexString(); };
 
-export const TIP = {
+export const TIP = { ...TEMALI,
   // 1. Duman Tasi: agir, koyu, icinden isik gecen tas
   1: { hazir: () => [alev('#fff')], cik: 430, sarj: 360, dus: 170,
     carp(S, a, c, z, k) { const n = Math.min(9, Math.round(c.g * .7)) * k; tozKaldir(S, c, z.boy, n, '#8d8478'); if (c.g > 11) S.sars = Math.max(S.sars, 1.6); },

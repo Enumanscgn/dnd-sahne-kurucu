@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { bicim, tohum } from './fizik.js';
 import { gurultu } from './gurultu.js';
+import { TEMA, YARDIM, YUZEY, ERIR } from './yuzey.js';
 const PAH = .045, YAZI = 'Texturina,Georgia,serif', onbellek = {};
 export function geometri(d) {
   if (onbellek[d]) return onbellek[d];
@@ -15,7 +16,7 @@ export function geometri(d) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aKenar', new T.Float32BufferAttribute(K, 1)); return onbellek[d] = g;
 }
 
-// Tipler: 1 duman tasi, 2 oyma kemik, 3 dovme demir, 4 karanlik goz (yalniz DM). Ortak isler (kenara uzaklik, catlak, eriyip dokulme) bir yerde, her tipin kendi yuzeyi ayri
+// Tipler: 1 duman tasi, 2 oyma kemik, 3 dovme demir, 4 karanlik goz (yalniz DM), 5 ve sonrasi yuzey.js. Ortak isler (kenara uzaklik, catlak, eriyip dokulme) bir yerde, her tipin kendi yuzeyi ayri
 const TEPE = `attribute float aKenar; varying vec3 vYer, vGoz, vNl, vGun; varying float vKenar; uniform float uErime, uZaman; uniform vec3 uAsagi; uniform highp sampler3D uGur;
 #if TIP == 4
 // bosluga cekilir: ortasi once gider, kenarlari donerek pesinden akar. uAsagi kameraya bakar
@@ -25,14 +26,14 @@ vec3 erit(vec3 p){ float e = uErime, z = dot(p, uAsagi); vec3 y = p - uAsagi * z
 vec3 erit(vec3 p){ float e = uErime, y = dot(p, uAsagi), ko = texture(uGur, (p - uAsagi * y) * .72 + .3).r; vec3 yan = p - uAsagi * y; p = mix(p, normalize(p) * .98, smoothstep(0., .35, e) * .8); y = dot(p, uAsagi); yan = p - uAsagi * y; float c = smoothstep(.1, 1., e), dam = smoothstep(.52, .8, ko) * smoothstep(.25, 1., e) * (1. - smoothstep(-.2, .7, y)); return yan * (1. + c * .34 - dam * .25) + uAsagi * (mix(y, -.78 + (y + 1.) * .16, c) - dam * (.42 + ko * .4)); }
 #endif`, PARCA = `
 varying vec3 vYer, vGoz, vNl, vGun; varying float vKenar; uniform highp sampler3D uGur; uniform vec4 uYuz[20]; uniform int uYuzN;
-uniform vec3 uKoyu, uRenk, uAcik, uKor, uKay, uOn, uAsagi; uniform float uEk, uIsik, uKul, uCat, uEri, uSonuk, uZaman, uMur, uErime, uGoz; float gCat, gPuruz, gMetal, gCila; vec3 gRenk, gKor, gEgri;
+uniform vec3 uKoyu, uRenk, uAcik, uKor, uKay, uOn, uAsagi; uniform float uEk, uIsik, uKul, uCat, uEri, uSonuk, uZaman, uMur, uErime, uGoz; float gCat, gPuruz, gMetal, gCila; vec3 gRenk, gKor, gEgri, gOz; // gOz: zarin uzayinda egim
 // d: yuz kenarina uzaklik, s: kenar boyunca yer
 vec2 kenar(vec3 n){ float d = 9., s = 0.; for (int i = 0; i < uYuzN; i++) { vec3 m = uYuz[i].xyz; float c = dot(m, n); if (c > .99 || c < -.99) continue; float u = (uYuz[i].w - dot(m, vYer)) / sqrt(1. - c * c); if (u < d) { d = u; s = dot(vYer, normalize(cross(n, m))); } } return vec2(d, s); }
-vec3 yuzN(vec3 n){ float en = -2.; vec3 r = n; for (int i = 0; i < uYuzN; i++) { float c = dot(uYuz[i].xyz, vYer) - uYuz[i].w; if (c > en) { en = c; r = uYuz[i].xyz; } } return r; }
+vec3 yuzN(vec3 n){ float en = -2.; vec3 r = n; for (int i = 0; i < uYuzN; i++) { float c = dot(uYuz[i].xyz, vYer) - uYuz[i].w; if (c > en) { en = c; r = uYuz[i].xyz; } } return r; }${YARDIM}
 void govde(){
-  vec3 bak = normalize(vYer - vGoz), n = normalize(vNl); vec4 g = texture(uGur, vYer * .21 + uKay); gEgri = vec3(0.); gKor = vec3(0.); gMetal = 0.; gCila = 1.;
+  vec3 bak = normalize(vYer - vGoz), n = normalize(vNl); vec4 g = texture(uGur, vYer * .21 + uKay); gEgri = gOz = vec3(0.); gKor = vec3(0.); gMetal = 0.; gCila = 1.;
   float kr = texture(uGur, vYer * .3 + uKay.yzx + (g.rga - .5) * .09).b, ac = smoothstep(0., .5, uCat * 3.1 - distance(vYer, uOn)); gCat = ac * (1. - smoothstep(.05, .13 + .06 * uCat, kr));
-#if TIP == 1 || TIP == 4
+#if TIP == 1 || TIP == 4 || TIP == 5 || TIP == 6 || TIP == 8
   // isik yuzden kirilip iceri girer, dumanin icinden gecer, arka yuzlerden geri doner
   vec3 ry = refract(bak, n, .66), sn = -bak; float son = 3.;
   for (int i = 0; i < uYuzN; i++) { float d = dot(uYuz[i].xyz, ry); if (d > .001) { float t = (uYuz[i].w - dot(uYuz[i].xyz, vYer)) / d; if (t < son) { son = max(t, 0.); sn = uYuz[i].xyz; } } }
@@ -76,8 +77,7 @@ void govde(){
   gEgri = (texture(uGur, vYer * 1.3 + uKay).rga - .5) * .12;
   // 1 gelince murekkep rakamdan disari sizar, zari kaplar
   float mu = smoothstep(-.02, .05, uMur * 3.6 - .25 - distance(vYer, uOn) - (g.r - .5) * 1.3 - (ince - .5) * .25) * step(.001, uMur); gRenk = mix(gRenk, vec3(.012, .009, .011), mu); gPuruz = mix(gPuruz, .16, mu); gCila = mix(gCila, 1., mu); gEgri *= 1. - mu;
-  gRenk = mix(gRenk, vec3(dot(gRenk, vec3(.33))) * .42, uSonuk); gRenk *= mix(vec3(1.), uAcik, .0); gKor = uKor * uIsik * oy * 1.1;
-#else
+  gRenk = mix(gRenk, vec3(dot(gRenk, vec3(.33))) * .42, uSonuk); gRenk *= mix(vec3(1.), uAcik, .0); gKor = uKor * uIsik * oy * 1.1;${YUZEY}#else
   // cekicle dovulmus kara demir: ezik ezik yuzey, kalin cerceve, asinmis kenar
   vec3 fn = yuzN(n); vec2 k = kenar(fn); float ezik = texture(uGur, vYer * .95 + uKay).r, ince = texture(uGur, vYer * 2.6 + uKay).g, cer = 1. - smoothstep(.115, .125, k.x), yiv = 1. - smoothstep(.012, .02, abs(k.x - .128));
   gEgri = (texture(uGur, vYer * .85 + uKay).rga - .5) * mix(1.15, .4, max(cer, vKenar)) + (texture(uGur, vYer * 3.1).rga - .5) * .2;
@@ -87,13 +87,18 @@ void govde(){
   float kab = smoothstep(.35, .7, ho * .6 + ince * .4); gKor = uKor * isi * isi * (.06 + .95 * kab) * (.36 + uIsik * .42) + mix(uKor, vec3(1., .85, .75), .5) * pow(isi, 4.) * kab * max(0., uIsik - .9) * .9 + uKor * yiv * (1. - vKenar) * min(uIsik, 1.) * 1.8;
   float pas = smoothstep(-.05, .22, uKul * 1.55 - g.r * .7 - ince * .5); vec3 pr = mix(vec3(.17, .065, .03), vec3(.34, .13, .055), ince); pr = mix(pr, vec3(.07, .04, .03), smoothstep(.55, .8, ezik) * .7); gRenk = mix(gRenk, pr, pas); gMetal *= 1. - pas; gPuruz = mix(gPuruz, .95, pas); gEgri += (texture(uGur, vYer * 4.3).rga - .5) * pas * .9; gKor *= 1. - pas; gRenk = mix(gRenk, gRenk * .35, uSonuk); gRenk *= 1. - .8 * isi;
 #endif
+#if TIP >= 5
+  gRenk = mix(gRenk, vec3(dot(gRenk, vec3(.33))) * .5, uSonuk * .85); gKor *= 1. - uSonuk * .85;
+#endif
   gRenk *= 1. - .93 * gCat; gPuruz = clamp(gPuruz + gCat, .05, 1.); gCila *= 1. - gCat;
   if (uEri > 0.) { float e = g.r * .55 + kr * .3 + dot(vYer, uAsagi) * uErime * .38 - uEri; if (e < 0.) discard; gRenk *= smoothstep(0., .1, e);
 #if TIP == 4
     gKor = gKor * smoothstep(0., .1, e) + (uKor * 1.6 + uAcik * .5) * smoothstep(.07, 0., e);
-#endif
+#endif${ERIR}
   }
 }`;
+// kenari paylasan iki yuzun arasindaki en genis aci: kose suslemeleri yalniz komsu yuzlere bakar
+const komsu = f => f.kom ??= Math.min(...f.yuz.flatMap((a, i) => f.yuz.filter((b, j) => i !== j && a.k.filter(x => b.k.includes(x)).length === 2).map(b => a.n.dot(b.n)))) - .02;
 const ALTLI = c => new T.Color(c);
 // Eriyecek zar icin ince ag: her ucgen 4^n parcaya bolunur
 const inceler = {};
@@ -105,11 +110,12 @@ export function ince(d, n = 3) {
 // c: oyuncunun rengi. ek: Bless gibi ek zarlar icin sade malzeme
 export function malzeme(c, ek, f, tip) {
   const h = {}, r = new T.Color(c); r.getHSL(h); const gri = h.s < .08, renk = (s, l) => new T.Color().setHSL(h.h, gri ? h.s : Math.min(1, s), l), kemik = tip === 2 || (tip === 1 && ek), acikMi = tip === 1 && !ek && r.r * .2126 + r.g * .7152 + r.b * .0722 > .36, TIP = kemik ? 2 : tip;
-  const u = kemik ? (tip === 2 && ek ? { uKoyu: ALTLI('#1c130d'), uRenk: ALTLI('#3f2c1e'), uAcik: ALTLI('#6a4e38') } : { uKoyu: ALTLI('#5b4a38'), uRenk: ALTLI('#98836a'), uAcik: ALTLI('#d8cbb2') }) : tip === 4 ? { uKoyu: ALTLI(ek ? '#170c24' : '#050208'), uRenk: ALTLI(ek ? '#46246e' : '#470f7c'), uAcik: ALTLI('#cda6f5') } : tip === 3 ? { uKoyu: ALTLI('#4b484b'), uRenk: ALTLI('#8d898c'), uAcik: ALTLI('#e0d9d0') }
+  const tema = TEMA[tip], u = tema ? Object.fromEntries(Object.entries(tema.renk).map(([k, v]) => [k, ALTLI(v)])) : kemik ? (tip === 2 && ek ? { uKoyu: ALTLI('#1c130d'), uRenk: ALTLI('#3f2c1e'), uAcik: ALTLI('#6a4e38') } : { uKoyu: ALTLI('#5b4a38'), uRenk: ALTLI('#98836a'), uAcik: ALTLI('#d8cbb2') }) : tip === 4 ? { uKoyu: ALTLI(ek ? '#170c24' : '#050208'), uRenk: ALTLI(ek ? '#46246e' : '#470f7c'), uAcik: ALTLI('#cda6f5') } : tip === 3 ? { uKoyu: ALTLI('#4b484b'), uRenk: ALTLI('#8d898c'), uAcik: ALTLI('#e0d9d0') }
     : acikMi ? { uKoyu: renk(h.s * .9, h.l * .55), uRenk: r.clone(), uAcik: renk(h.s, Math.min(.95, h.l + .2)) } : { uKoyu: renk(h.s, Math.max(.012, h.l * .07)), uRenk: renk(h.s * .95, Math.min(.33, Math.max(.22, h.l * .8))), uAcik: renk(h.s * .8, Math.min(.68, h.l + .24)) };
   const yuz = Array.from({ length: 20 }, (_, i) => { const q = f.yuz[i]; return q ? new T.Vector4(q.n.x, q.n.y, q.n.z, q.u) : new T.Vector4(); });
-  const U = Object.fromEntries(Object.entries({ ...u, uKor: tip === 1 && ek ? ALTLI('#3a2416') : sicak(c), uKay: new T.Vector3(Math.random(), Math.random(), Math.random()), uOn: new T.Vector3(), uAsagi: new T.Vector3(0, 1, 0), uGur: gurultu(), uYuz: yuz, uYuzN: f.yuz.length, uEk: ek ? 1 : 0, uIsik: 0, uKul: 0, uCat: 0, uEri: 0, uSonuk: 0, uMur: 0, uErime: 0, uGoz: 0, uZaman: 0 }).map(([k, value]) => [k, { value }]));
-  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, metalness: TIP === 3 ? 1 : 0, clearcoat: TIP === 3 ? 0 : 1, clearcoatRoughness: TIP === 2 ? .35 : .06, envMapIntensity: TIP === 3 ? 2.3 : TIP === 4 ? .7 : .85 }); m.userData = { U, acikMi, TIP }; m.defines = { ...m.defines, TIP };
+  const U = Object.fromEntries(Object.entries({ ...u, uKor: tema ? ALTLI(tema.kor) : tip === 1 && ek ? ALTLI('#3a2416') : sicak(c), uKay: new T.Vector3(Math.random(), Math.random(), Math.random()), uOn: new T.Vector3(), uAsagi: new T.Vector3(0, 1, 0), uGur: gurultu(), uYuz: yuz, uYuzN: f.yuz.length, uEk: ek ? 1 : 0, uIsik: 0, uKul: 0, uCat: 0, uEri: 0, uSonuk: 0, uMur: 0, uErime: 0, uGoz: 0, uZaman: 0, ...(tema && { uKom: komsu(f), uSiv: .16, uYar: 0, uSus: f.yuz.length === 4 || f.yuz.length === 10 ? 0 : 1, // rakami koseye yakin zarlarda kose suslemesi olmaz
+    uYx: new T.Vector3(1, 0, 0) }) }).map(([k, value]) => [k, { value }]));
+  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, metalness: TIP === 3 ? 1 : 0, clearcoat: TIP === 3 ? 0 : 1, clearcoatRoughness: TIP === 2 ? .35 : .06, envMapIntensity: TIP === 3 ? 2.3 : TIP === 4 ? .7 : .85, ...tema?.mat, side: tip === 8 ? T.DoubleSide : T.FrontSide }); m.userData = { U, acikMi, TIP }; m.defines = { ...m.defines, TIP };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TEPE).replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -123,7 +129,7 @@ export function malzeme(c, ek, f, tip) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + PARCA)
       .replace('#include <color_fragment>', '#include <color_fragment>\ngovde(); diffuseColor.rgb = gRenk * (TIP == 1 ? .75 : 1.);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(gPuruz, .05, 1.);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gMetal;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + gEgri);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + gEgri);\n#if TIP >= 5\n{ float l = length(gOz); if (l > .001) normal = normalize(normal + normalize(normalMatrix * gOz) * l); }\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gKor;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= saturate(gCila);\n#endif');
   };
@@ -148,10 +154,10 @@ export function doku(t, koyu, kor) {
 }
 const sayi = (z, s) => z.yuzluk ? (s === 10 ? '00' : s + '0') : z.birlik ? String(s % 10) : String(s);
 export function zarYap(z, renk, ek, tip = 1) {
-  const f = bicim(z.b), g = new T.Group(), mz = malzeme(renk, ek, f, tip), m = new T.Mesh(geometri(z.b), mz); m.castShadow = true; g.add(m); const { acikMi, TIP, U } = mz.userData, kor = tip === 3, murekkep = U.uKor.value.clone().multiplyScalar(TIP === 2 && tip === 2 ? .2 : .12), rrenk = TIP === 2 ? (ek && tip === 2 ? new T.Color('#cfc0a4') : murekkep) : kor ? new T.Color('#3a1410') : tip === 4 ? new T.Color('#e2d6ff') : new T.Color(acikMi ? '#22120a' : '#efe0bd'), yazilar = [];
+  const f = bicim(z.b), g = new T.Group(), mz = malzeme(renk, ek, f, tip), m = new T.Mesh(geometri(z.b), mz); m.castShadow = true; g.add(m); const { acikMi, TIP, U } = mz.userData, tema = TEMA[tip]?.yazi, kor = tip === 3 || !!tema?.kor, murekkep = U.uKor.value.clone().multiplyScalar(TIP === 2 && tip === 2 ? .2 : .12), rrenk = tema ? new T.Color(tema.color) : TIP === 2 ? (ek && tip === 2 ? new T.Color('#cfc0a4') : murekkep) : kor ? new T.Color('#3a1410') : tip === 4 ? new T.Color('#e2d6ff') : new T.Color(acikMi ? '#22120a' : '#efe0bd'), yazilar = [];
   // ustte duran yuze sonucu yaz: sayisini istenenle, karsi yuzu de onun karsisiyla degistir
   const ad = [...f.ad], n = ad.length, degis = (a, b) => { const i = ad.indexOf(a), j = ad.indexOf(b); ad[i] = b; ad[j] = a; }, eski = ad[z.ust]; if (eski !== z.s) { degis(eski, z.s); if (z.b !== 4 && eski + z.s !== n + 1) degis(n + 1 - eski, n + 1 - z.s); }
-  const yazi = (t, m, nr, y, b, on) => { const mt = new T.MeshStandardMaterial({ ...doku(t, acikMi || (TIP === 2 && !(ek && tip === 2)), kor), color: rrenk, emissive: kor ? (ek ? new T.Color('#6b625c') : U.uKor.value) : TIP === 2 || acikMi ? '#000' : tip === 4 ? '#b596ff' : '#e9d5a8', emissiveIntensity: kor ? (on ? 1.5 : .7) : tip === 4 ? (on ? .85 : .3) : on ? .34 : .1, normalScale: new T.Vector2(.9, .9), metalness: 0, roughness: .72, envMapIntensity: .7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), p = new T.Mesh(duz, mt); y = y.clone().addScaledVector(nr, -y.dot(nr)).normalize(); p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(nr), y, nr)); p.position.copy(m).addScaledVector(nr, .006); p.scale.setScalar(b); g.add(p); yazilar.push(mt); mt.userData.m = p; if (on) mt.userData.on = true; };
+  const yazi = (t, m, nr, y, b, on) => { const mt = new T.MeshStandardMaterial({ ...doku(t, acikMi || (TIP === 2 && !(ek && tip === 2)), kor), color: rrenk, emissive: tema ? tema.emissive : kor ? (ek ? new T.Color('#6b625c') : U.uKor.value) : TIP === 2 || acikMi ? '#000' : tip === 4 ? '#b596ff' : '#e9d5a8', emissiveIntensity: tema ? (on ? tema.on : tema.az) * (ek ? .6 : 1) : kor ? (on ? 1.5 : .7) : tip === 4 ? (on ? .85 : .3) : on ? .34 : .1, normalScale: new T.Vector2(.9, .9), metalness: 0, roughness: .72, envMapIntensity: .7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), p = new T.Mesh(duz, mt); y = y.clone().addScaledVector(nr, -y.dot(nr)).normalize(); p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(nr), y, nr)); p.position.copy(m).addScaledVector(nr, .006); p.scale.setScalar(b); g.add(p); yazilar.push(mt); mt.userData.m = p; if (on) mt.userData.on = true; };
   f.yuz.forEach((q, i) => {
     if (z.b === 4) for (const k of q.k) { const u = f.v[k].clone().sub(q.m); yazi(String(ad[k]), q.m.clone().addScaledVector(u, .47), q.n, u, .56, ad[k] === z.s); }
     else yazi(sayi(z, ad[i]), z.b === 10 ? q.m.clone().addScaledVector(q.y, .1) : z.b === 20 ? q.m.clone().addScaledVector(q.y, -.03) : q.m, q.n, q.y, { 6: 1.05, 8: .82, 10: .68, 12: .76, 20: .62 }[z.b], i === z.ust);

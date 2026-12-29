@@ -8,7 +8,7 @@ export const cizim = (t, o, ...c) => { const x = document.createElementNS('http:
 export const soyle = (m, t = 'ERROR') => OBR.notification.show(m, t);
 export const dene = f => async (...a) => { try { await f(...a); } catch (e) { soyle(e?.message || e?.error?.message || String(e)); } };
 // Herkes kendi zarini secer (bu tarayicida kalir), atisi odadaki herkes o zarla gorur
-export const ZAR_TIP = { 1: 'Duman Taşı', 2: 'Oyma Kemik', 3: 'Dövme Demir', 4: 'Karanlık Göz' }, tipim = () => oku('ayar', {}).tip || 1;
+export const ZAR_TIP = { 1: 'Duman Taşı', 2: 'Oyma Kemik', 3: 'Dövme Demir', 5: 'Orman Kalbi', 6: 'Vampir Kanı', 7: 'Gölge Hançeri', 8: 'Gönül Taşı', 9: 'Ejder Nefesi', 4: 'Karanlık Göz' }, ZAR_SIRA = [1, 2, 3, 5, 6, 7, 8, 9, 4], tipim = () => oku('ayar', {}).tip || 1;
 export const gonder = r => OBR.broadcast.sendMessage(KANAL, { ...r, tip: tipim() }, { destination: r.gizli ? 'LOCAL' : 'ALL' });
 export async function ekran() { try { return [await OBR.viewport.getWidth(), await OBR.viewport.getHeight()]; } catch { return [Math.max(900, outerWidth), Math.max(500, outerHeight - 130)]; } }
 // Zar isareti: basinca zar atilan her sayinin yaninda durur, bicimi atilacak zari gosterir

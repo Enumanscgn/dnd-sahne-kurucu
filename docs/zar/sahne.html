@@ -1,15 +1,14 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Zar</title><link rel="stylesheet" href="font.css?v=1798507252"><style>
-html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:#f3e6c8;font-family:Almendra,Cinzel,Georgia,serif;font-variant-ligatures:none}#c{position:fixed;inset:0;display:block}
-#kartlar{position:fixed;inset:auto 0 6.5vh;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:flex-start;gap:10px clamp(28px,5vw,90px);pointer-events:none}
-.kart{display:flex;flex-direction:column;align-items:center;position:relative}.yer{flex:none}
-.yazi{position:relative;text-align:center;opacity:0;padding:2px 34px 6px;min-width:150px;min-height:172px;box-sizing:border-box}.yazi::before{content:"";position:absolute;inset:-34px -46px -26px;z-index:-1;background:radial-gradient(closest-side,rgba(10,7,4,.86),rgba(10,7,4,.62) 45%,rgba(10,7,4,0))}
-.acik .yazi{opacity:1;transition:opacity .28s}.git .yazi{opacity:0;transition:opacity .36s}
-.ad{font-size:19px;line-height:1.15;text-shadow:0 1px 3px #000;white-space:nowrap}.kim{color:#c9b489;margin-right:.45em}.kim::after{content:"";display:inline-block;width:5px;height:5px;margin:0 0 3px .5em;transform:rotate(45deg);background:#c99a45}
-.toplam{display:block;font:700 72px/1 Cinzel,Georgia,serif;margin:6px 0 4px;background:linear-gradient(#fff6dd 18%,#eec878 52%,#b67c2c 88%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(0,0,0,.85));font-variant-numeric:lining-nums}
-.bitti .toplam{animation:vur .42s cubic-bezier(.2,1.6,.4,1)}
-.cizgi{height:1px;margin:0 auto;width:0;background:linear-gradient(90deg,transparent,#d9a951,transparent);position:relative;transition:width .5s .1s}.acik .cizgi{width:150px}.cizgi::after{content:"";position:absolute;left:50%;top:-2.5px;width:6px;height:6px;margin-left:-3px;transform:rotate(45deg);background:#d9a951}
-.formul{font:500 18px/1.3 Cinzel,Georgia,serif;color:#d8c59b;margin-top:7px;text-shadow:0 1px 3px #000}.son{font:700 17px/1.2 Cinzel,Georgia,serif;letter-spacing:.2em;margin:4px -.2em 0 0;text-shadow:0 1px 4px #000;opacity:0}.bitti .son{opacity:1;transition:opacity .3s}.not{font-size:15px;color:#c9b489;margin-top:3px;text-shadow:0 1px 3px #000}
-.iyi.bitti .toplam{filter:drop-shadow(0 0 16px rgba(255,176,46,.85)) drop-shadow(0 2px 2px rgba(0,0,0,.8))}.iyi .son{color:#ffcf6e}
-.kotu.bitti .toplam{background-image:linear-gradient(#ffd9cd 18%,#e2553c 55%,#8c1d12 90%);filter:drop-shadow(0 0 12px rgba(226,60,34,.55)) drop-shadow(0 2px 2px rgba(0,0,0,.8))}.kotu .son{color:#f08a74}
-@keyframes vur{from{transform:scale(1.28)}}@media(prefers-reduced-motion:reduce){.bitti .toplam{animation:none}}
-</style></head><body><canvas id="c"></canvas><div id="kartlar" aria-live="polite"></div><script type="module" src="sahne.js?v=1798507252"></script></body></html>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Zar</title><link rel="stylesheet" href="font.css?v=1798509514"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:#2a180c;font:500 17px/1.2 Texturina,Georgia,serif;font-variant-ligatures:none;font-variant-numeric:lining-nums}#c{position:fixed;inset:0;display:block}
+#kartlar{position:fixed;inset:auto 0 5vh;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:flex-start;gap:10px clamp(28px,5vw,90px);pointer-events:none}
+.kart{display:flex;flex-direction:column;align-items:center;position:relative}.yer{flex:none;margin-bottom:8px}
+/* sonuc: kucuk parsomen yaprak */
+.yazi{position:relative;text-align:center;opacity:0;padding:15px 30px 17px;min-width:178px;min-height:150px;box-sizing:border-box;transform:translateY(8px)}.yazi::before{content:"";position:absolute;inset:0;z-index:-1;background:url(doku/yaprak.webp) 0 0/100% 100%;filter:drop-shadow(0 4px 7px #0009)}
+.acik .yazi{opacity:1;transform:none;transition:opacity .28s,transform .34s cubic-bezier(.2,1.2,.4,1)}.git .yazi{opacity:0;transition:opacity .36s}
+.ad{font-size:17px;white-space:nowrap}.kim{color:#5d432a;margin-right:.15em}.kim::after{content:":"}
+.toplam{display:block;font:700 62px/1 Texturina,Georgia,serif;font-variant-numeric:lining-nums;margin:4px 0 13px}.bitti .toplam{animation:vur .42s cubic-bezier(.2,1.6,.4,1)}
+.cizgi{height:1px;margin:0 auto;width:0;background:#2a180c55;position:relative;transition:width .5s .1s}.acik .cizgi{width:130px}.cizgi::after{content:"";position:absolute;left:50%;top:-3px;width:7px;height:7px;margin-left:-3.5px;transform:rotate(45deg);background:#8c1f14;box-shadow:0 0 0 3px #dcc496}
+.formul{font-size:16px;color:#5d432a;margin-top:9px}.son{font:400 25px/1.1 'Manufacturing Consent',Georgia,serif;margin-top:4px;opacity:0;color:#8c1f14}.bitti .son{opacity:1;transition:opacity .3s}.not{font-size:14.5px;color:#5d432a;margin-top:3px}
+.iyi.bitti .yazi::before{filter:drop-shadow(0 0 20px #ffb43acc) drop-shadow(0 4px 7px #0009)}.iyi .toplam,.iyi .son{color:#7c5200}.kotu.bitti .yazi::before{filter:drop-shadow(0 0 16px #d8361eaa) drop-shadow(0 4px 7px #0009)}.kotu .toplam{color:#8c1f14}
+@keyframes vur{from{transform:scale(1.28)}}@media(prefers-reduced-motion:reduce){.bitti .toplam{animation:none}.yazi{transform:none}}
+</style></head><body><canvas id="c"></canvas><div id="kartlar" aria-live="polite"></div><script type="module" src="sahne.js?v=1798509514"></script></body></html>

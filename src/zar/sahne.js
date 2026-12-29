@@ -146,7 +146,7 @@ function bitir(a) {
 OBR.onReady(async () => {
   h = hat(); h.onmessage = pencereDinle; sor();
   try {
-    await Promise.race([Promise.all(['700 80px Cinzel', '500 20px Cinzel', '400 20px Almendra'].map(f => document.fonts.load(f, '0123ığş'))), new Promise(r => setTimeout(r, 1200))]);
+    await Promise.race([Promise.all(['700 80px Cinzel', '700 60px Texturina', '500 17px Texturina', '400 25px "Manufacturing Consent"'].map(f => document.fonts.load(f, '0123ığş'))), new Promise(r => setTimeout(r, 1200))]);
     if (!hizli()) { kur3B(); // ilk atis takilmasin: golgelendiriciler onceden derlenir
       const g = zarYap({ b: 20, s: 1, ust: 0 }, '#7c5cff', false), k = halka(null, null, halkaD, '#fff'); g.position.set(0, 0, 0); sahne.add(g); await ren.compileAsync(sahne, kam); g.scale.setScalar(.001); ren.render(sahne, kam); sahne.remove(g, k); birak(g); }
   } catch (x) { console.error(x); ren = null; }

@@ -1,8 +1,9 @@
 // Arka plan: odadaki herkeste gizlice acik durur. Atisi duyunca zar sahnesini acar, gecmise yazar.
 import OBR from '@owlbear-rodeo/sdk';
-import { ANAHTAR, KANAL, gecerli, formul } from './kural.js';
+import { ANAHTAR, KANAL, duzelt, gecerli, formul } from './kural.js';
 import { oku, yaz, hat, SURE } from './depo.js';
 import { paylasim } from './paylas.js';
+import { ONEK, pencereAc } from './arayuz.js';
 const MODAL = ANAHTAR + '/sahne';
 OBR.onReady(() => {
   const h = hat(), iste = paylasim(h); let kuyruk = [], durum = 'kapali', nobet;
@@ -24,4 +25,8 @@ OBR.onReady(() => {
     yaz('gecmis', [{ ...r, an: Date.now() + (oku('ayar', {}).hizli ? 0 : durum === 'acik' ? SURE : SURE + 600) }, ...g].slice(0, 40)); h.postMessage('gecmis');
     if (durum === 'acik') h.postMessage(r); else { kuyruk.push(r); if (durum === 'kapali') ac(); }
   });
+  // Gecen sefer acik kalan kucuk defterler yerine doner
+  Promise.all([OBR.player.getRole(), OBR.player.getId(), OBR.room.getMetadata()]).then(async ([rol, ben, oda]) => {
+    for (const id of oku('acik', [])) { const k = duzelt(oda[ONEK + id]) || (rol === 'GM' ? oku('gizli', []).find(x => x.id === id) : null); if (k && (rol === 'GM' || !k.shp || k.shp === ben)) await pencereAc(id, { kucuk: true }); }
+  }).catch(console.error);
 });

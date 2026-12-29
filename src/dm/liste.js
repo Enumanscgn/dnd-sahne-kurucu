@@ -27,7 +27,21 @@ export function gruplar(items, DETAY) {
 export const isaret = n => (n = Number(n) || 0) < 0 ? '−' + -n : '+' + n, mod = s => Math.floor(((Number(s) || 10) - 10) / 2);
 export const yok = s => !s || /^(none|unskilled|undefined|-|—)\.?$/i.test(String(s).trim());
 export const hiz = d => [['speedWalk', ''], ['speedFly', 'uçar '], ['speedClimb', 'tırmanır '], ['speedSwim', 'yüzer '], ['speedBurrow', 'kazar ']].filter(([k]) => +d[k] > 0).map(([k, a]) => a + d[k]).join(', ');
-// Masada aranan sayilar kalin: +10, DC 17, 13 (2d6 + 6)
-export const parcala = s => String(s || '').split(/(\d+ \(\d+d\d+(?:\s*[+−-]\s*\d+)?\)|\d+d\d+(?:\s*[+−-]\s*\d+)?|DC \d+|(?<![\w)])[+]\d+)/).map((p, i) => [p, i % 2 === 1]).filter(p => p[0]);
+// Hamle metnini parcalar: [metin, null | 'b' | atis tarifi]. Isabet: "Attack Roll: +10" ya da "+5 to hit". Zar: "13 (2d6 + 6)" ya da "1d6"
+const D20 = (n, ad) => [{ n: 1, d: 20, yon: 1 }, ...(n ? [{ sabit: n, ad }] : [])], sayi = s => +String(s).replace(/[−–]/, '-');
+export const d20 = (ne, n, ad = '') => ({ ne, tur: 'd20', t: D20(Number(n) || 0, ad) });
+export function zarla(ad, s) {
+  const R = [], ne = ad.replace(/\s*\(.*$/, '').replace(/\.$/, '').slice(0, 60); let son = 0; s = String(s || '');
+  for (const m of s.matchAll(/((?:Attack Roll|Attack):?\s*)([+−–-]\d+)|([+−–-]\d+)(?= to hit)|\d+ \((\d+d\d+(?:\s*[+−–-]\s*\d+)?)\)|(\d*d\d+(?:\s*[+−–-]\s*\d+)?)(?![\w])|DC \d+/g)) {
+    const bas = m.index + (m[1]?.length || 0), x = m[0].slice(m[1]?.length || 0), vur = m[2] || m[3], ifade = (m[4] || m[5])?.replace(/[−–]/g, '-').replace(/\s/g, ''); if (bas > son) R.push([s.slice(son, bas), null]); son = bas + x.length;
+    if (vur) { R.push([x, { ne, tur: 'd20', saldiri: true, krit: 20, t: D20(sayi(vur), '') }]); continue; } if (!ifade) { R.push([x, 'b']); continue; }
+    const once = s.slice(0, m.index), a = /Attack|to hit/.test(once), hasar = /^,? ?([A-Z][a-z]+) damage/.exec(s.slice(son)), kritik = a && !!hasar && !/Failure:|Saving Throw|at the (start|end)/.test(once.slice(once.search(/Attack|to hit/)));
+    R.push([x, { ne: hasar ? `${ne} hasarı` : ne, alt: hasar?.[1] || '', tur: kritik ? 'hasar' : 'diger', ifade }]);
+  }
+  if (son < s.length) R.push([s.slice(son), null]); return R;
+}
+// "Fire Breath (Recharge 5–6)": tur basinda d6
+export function dolum(ad) { const m = /Recharge (\d)(?:[–−-]6)?\)/.exec(ad); return m && { ne: `${ad.replace(/\s*\(.*$/, '')} doldu mu`, alt: +m[1] < 6 ? `${m[1]} ve üstü gelirse doldu` : '6 gelirse doldu', tur: 'diger', ifade: '1d6' }; }
+export const beceriler = s => String(s || '').split(/([A-Z][A-Za-z ]+? [+−–-]\d+)/).filter(Boolean).map(p => { const m = /^(.+) ([+−–-]\d+)$/.exec(p); return m ? [p, d20(m[1], sayi(m[2]))] : [p, null]; });
 // Buyu listesi tek satir gelir: her kullanim hakki kendi satirinda dursun
 export const satirla = s => String(s || '').replace(/ (At Will|\d+\/Day(?: Each)?):/g, '\n$1:');

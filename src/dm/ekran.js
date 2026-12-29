@@ -1,18 +1,31 @@
 // DM ekrani: acik sahnedeki butun canavarlar ve kagitlari. Yalniz okur, tek yazdigi sey "bu token su canavar" bilgisi.
 import OBR from '@owlbear-rodeo/sdk';
-import { el, cizim, dene } from '../zar/arayuz.js';
-import { hat } from '../zar/depo.js';
+import { el, cizim, dene, gonder } from '../zar/arayuz.js';
+import { hat, oku as zarOku, SURE } from '../zar/depo.js';
+import { at, coz, kritikMi } from '../zar/kural.js';
 import CANAVAR from '../canavar.json';
-import { ANAHTAR, gruplar, isaret, mod, yok, hiz, parcala, satirla } from './liste.js';
+import { ANAHTAR, gruplar, isaret, mod, yok, hiz, zarla, dolum, beceriler, d20, satirla } from './liste.js';
 import { ID, oku, yaz, kutu, pencereAc, SAG } from './pencere.js';
 const $ = i => document.getElementById(i), B = document.body, STAT = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-let DETAY = {}, G = [], e, r = [0, 0, 0, 0], secili = new Set(), h, son = '';
+let DETAY = {}, G = [], e, r = [0, 0, 0, 0], secili = new Set(), h, son = '', yon = 0, krit = false, mesgul = false;
 
 const canS = (t, no) => el('span', { className: 'can' + (t.can === 0 ? ' dustu' : t.max && t.can <= t.max / 2 ? ' yarim' : '') + (secili.has(t.id) ? ' sec' : ''), title: `${t.ad}${t.max ? `: can ${t.can}/${t.max}${t.gec ? `, geçici ${t.gec}` : ''}` : ': Clash! canı yok'}${t.gizli ? ', oyunculara gizli' : ''}` },
   no ? el('i', {}, t.ozel ? t.ad : t.no || '•') : null, t.max ? el('b', {}, String(t.can)) : '?', t.max ? `/${t.max}` : '', t.gec ? ` +${t.gec}` : '');
 const canlar = g => el('span', { className: 'canlar' }, ...g.L.map(t => canS(t, g.L.length > 1 || t.ozel)));
-const metin = s => satirla(s).split('\n').filter(x => x.trim()).map(p => parcala(p).map(([a, k]) => k ? el('b', {}, a) : a));
-const hamle = x => { const [ilk = [], ...ote] = metin(x.desc); return el('div', { className: 'hamle' }, el('p', {}, el('strong', {}, x.name.replace(/\.$/, '') + '. '), ...ilk), ...ote.map(p => el('p', {}, ...p))); };
+// ---- atis: Zar Paneli'nin hattina gonderir, zari o cizer. Kirmizi sayi basilir
+const kim = g => { const L = g.L.filter(t => secili.has(t.id)); return (L.length === 1 ? L[0] : g.L.length === 1 ? g.L[0] : g).ad.slice(0, 60); };
+const atisYap = dene(async (g, x) => {
+  if (mesgul) return; const { ifade, ...t } = x, T = ifade ? { ...t, t: coz(ifade) } : t; mesgul = true; setTimeout(() => { mesgul = false; }, 350);
+  const s = at(T, { ad: kim(g) }, { yon: T.tur === 'd20' ? yon : 0, krit }); s.gizli = e.gizli !== false; await gonder(s);
+  if (s.tur === 'd20') modYaz(0, false); if (kritikMi(s)) setTimeout(() => modYaz(yon, true), zarOku('ayar', {}).hizli ? 0 : SURE); // kritikte hasar zarlari iki kat, sonraki d20'ye kadar
+});
+function modYaz(y, k) { yon = y; krit = k; for (const b of document.querySelectorAll('#atis [data-y]')) b.setAttribute('aria-pressed', String(+b.dataset.y === y)); $('kritik').checked = k; B.classList.toggle('krit', k); }
+const zr = (g, m, x) => el('button', { className: 'zr' + (x.tur === 'hasar' ? ' hs' : ''), title: `${kim(g)}: ${x.ne} zarını at${x.tur === 'd20' ? ' (d20)' : ''}`, onclick: () => atisYap(g, x) }, m);
+const parca = (g, L) => L.map(([m, x]) => !x ? m : x === 'b' ? el('b', {}, m) : zr(g, m, x));
+const hamle = g => x => {
+  const P = satirla(x.desc).split('\n').filter(s => s.trim()), d = dolum(x.name); let once = ''; const S = P.map(s => { const n = zarla(x.name, once + s); let k = once.length; const R = []; for (const [m, z] of n) { if (k >= m.length) { k -= m.length; continue; } R.push([k ? m.slice(k) : m, z]); k = 0; } once += s + ' '; return R; });
+  return el('div', { className: 'hamle' }, el('p', {}, el('strong', {}, x.name.replace(/\.$/, '') + '. '), ...(d ? [zr(g, 'doldu mu?', d), ' '] : []), ...parca(g, S[0] || [])), ...S.slice(1).map(p => el('p', {}, ...parca(g, p))));
+};
 const kalkan = v => el('div', { className: 'kalkan', title: 'Armor Class: isabet için geçilmesi gereken sayı' }, cizim('svg', { viewBox: '0 0 92 88', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, cizim('path', { d: 'M4 5Q46 -3 88 5V50Q86 72 46 85 6 72 4 50Z' })), el('span', {}, 'AC'), el('b', {}, String(v)));
 
 function bagla(g, acik) {
@@ -24,12 +37,12 @@ function bagla(g, acik) {
 function kagit(g) {
   const d = g.kagit, tek = g.L.length === 1 && g.L[0], K = el('article', { className: 'kagit' }); K.dataset.k = g.k;
   if (!d) { K.append(el('h1', {}, g.ad), canlar(g), el('p', { className: 'not' }, 'Bu adda bir 2024 canavarı yok. Hangi kağıdı kullanacağını seç, bir daha sormam.'), bagla(g, true)); return K; }
-  const ini = Math.max(CANAVAR[g.k]?.[2] ?? -9, mod(d.dexScore)), dl = L => (L = L.filter(x => !yok(x[1]))).length ? el('dl', {}, ...L.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, String(b))])) : null,
-    savunma = [['Zayıf', d.damageVulnerabilities], ['Dirençli', d.damageResistances], ['Etkilenmez', [d.damageImmunities, d.conditionImmunities].filter(x => !yok(x)).join('; ')]], bilgi = [['Beceri', d.skills], ['Duyular', d.senses], ['Diller', d.languages], ['Not', d.unitDesc]];
-  const bol = (b, L, ek) => L?.length ? [el('h2', {}, b), ek ? el('p', { className: 'etiket' }, ek) : null, ...L.map(hamle)] : [];
+  const ini = Math.max(CANAVAR[g.k]?.[2] ?? -9, mod(d.dexScore)), dl = L => (L = L.filter(x => !yok(x[1]))).length ? el('dl', {}, ...L.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, ...[b].flat())])) : null,
+    savunma = [['Zayıf', d.damageVulnerabilities], ['Dirençli', d.damageResistances], ['Etkilenmez', [d.damageImmunities, d.conditionImmunities].filter(x => !yok(x)).join('; ')]], bilgi = [['Beceri', yok(d.skills) ? '' : parca(g, beceriler(d.skills))], ['Duyular', d.senses], ['Diller', d.languages], ['Not', d.unitDesc]];
+  const bol = (b, L, ek) => L?.length ? [el('h2', {}, b), ek ? el('p', { className: 'etiket' }, ek) : null, ...L.map(hamle(g))] : [];
   K.append(...[el('header', {}, el('div', {}, el('h1', { className: g.ad.length > 17 ? 'uzun' : '' }, g.ad), el('p', { className: 'alt1' }, [[d.unitSize, d.unitType].filter(Boolean).join(' '), d.challengeRating != null && `CR ${d.challengeRating}`].filter(Boolean).join(', '))), kalkan(tek?.ac || d.armorClass)),
-    el('div', { className: 'ozet' }, canlar(g), el('span', { title: 'Initiative: sıra zarına eklenir' }, 'sıra ', el('b', {}, isaret(ini)))), hiz(d) ? el('p', { className: 'hiz' }, 'Hız ', el('b', {}, hiz(d)), ' feet') : null,
-    el('table', {}, el('tr', {}, el('td', {}), ...STAT.map(s => el('th', { scope: 'col' }, s.toUpperCase()))), el('tr', {}, el('th', { scope: 'row' }, 'bonus'), ...STAT.map(s => el('td', { title: `${s.toUpperCase()} ${d[s + 'Score']}` }, isaret(mod(d[s + 'Score']))))), el('tr', {}, el('th', { scope: 'row' }, 'kurtarma'), ...STAT.map(s => { const m = mod(d[s + 'Score']), v = Number(d[s + 'Save'] ?? m); return el('td', { className: v > m ? 'usta' : '' }, isaret(v)); }))),
+    el('div', { className: 'ozet' }, canlar(g), el('span', { title: 'Initiative: sıra zarına eklenir' }, 'sıra ', zr(g, isaret(ini), d20('Initiative', ini, 'DEX')))), hiz(d) ? el('p', { className: 'hiz' }, 'Hız ', el('b', {}, hiz(d)), ' feet') : null,
+    el('table', {}, el('tr', {}, el('td', {}), ...STAT.map(s => el('th', { scope: 'col' }, s.toUpperCase()))), el('tr', {}, el('th', { scope: 'row' }, 'bonus'), ...STAT.map(s => el('td', { title: `${s.toUpperCase()} ${d[s + 'Score']}` }, zr(g, isaret(mod(d[s + 'Score'])), d20(`${s.toUpperCase()} kontrolü`, mod(d[s + 'Score']), s.toUpperCase()))))), el('tr', {}, el('th', { scope: 'row' }, 'kurtarma'), ...STAT.map(s => { const m = mod(d[s + 'Score']), v = Number(d[s + 'Save'] ?? m); return el('td', { className: v > m ? 'usta' : '' }, zr(g, isaret(v), d20(`${s.toUpperCase()} kurtarma`, v, s.toUpperCase()))); }))),
     dl(savunma),
     ...bol('Aksiyon', [...(d.standardActions || []), ...(d.spellActions || [])]), ...bol('Bonus aksiyon', d.bonusActions), ...bol('Reaksiyon', d.reactions), ...bol('Efsanevi aksiyon', d.legendaryActions, d.legendaryDescription), ...bol('Özellikler', d.specialAbilities), ...(bilgi.some(x => !yok(x[1])) ? [el('h2', {}, 'Bilgi'), dl(bilgi)] : []),
     el('p', { className: 'kaynak' }, g.kaynak === 'token' ? 'Kağıt Clash!\'te bu tokene yazılandan geldi.' : 'SRD 5.2.1 (2024), Wizards of the Coast, CC-BY-4.0'), bagla(g)].filter(Boolean)); return K;
@@ -67,6 +80,7 @@ OBR.onReady(async () => {
   e = oku(); h = hat(); [DETAY, r] = await Promise.all([fetch(`../canavar-detay.json?v=${SURUM}`).then(x => x.json()), kutu(e)]);
   $('adlar').append(...Object.keys(DETAY).map(value => el('option', { value }))); secili = new Set(await OBR.player.getSelection() || []);
   $('ayrac').onclick = hal('dar'); $('kucult').onclick = hal('kapali'); $('genislet').onclick = hal('genis'); B.onpointerdown = tut;
+  for (const b of document.querySelectorAll('#atis [data-y]')) b.onclick = () => modYaz(+b.dataset.y, krit); $('kritik').onchange = x => modYaz(yon, x.target.checked); $('gizli').checked = e.gizli !== false; $('gizli').onchange = x => { e = yaz({ gizli: x.target.checked }); }; modYaz(0, false);
   const zoom = f => { const z = Math.round(Math.min(1.5, Math.max(.8, e.z + f)) * 20) / 20; if (z !== e.z) boyla({ z }).then(() => ciz()); }; $('uzak').onclick = () => zoom(-.1); $('yakin').onclick = () => zoom(.1); addEventListener('wheel', x => { if (x.ctrlKey) { x.preventDefault(); zoom(x.deltaY < 0 ? .05 : -.05); } }, { passive: false });
   OBR.scene.items.onChange(yenile); OBR.player.onChange(p => sec(p.selection)); if (await OBR.scene.isReady()) yenile(await OBR.scene.items.getItems()); soyle();
   h.onmessage = ({ data }) => { if (data === 'nerede') soyle(); if (data?.sol === false) sol(false); if (data?.sol?.length) { const [a, b, c, d] = data.sol, [x, y, w, u] = r; sol(x < c && x + w > a && y < d && y + u > b); } }; addEventListener('pagehide', () => h.postMessage({ pencere: 'dm', r: null }));

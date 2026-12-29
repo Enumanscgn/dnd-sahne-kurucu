@@ -3,7 +3,7 @@ import * as T from 'three';
 import { zarYap, birak } from './govde.js';
 import { orman, filiz } from './orman.js';
 import { ay, suikast, savur, golge, gul, kanat, kanatAc, duman } from './tema-perde.js';
-import { suikastci, KES, ORTA } from './suikastci.js';
+import { poz, KES, ORTA } from './suikastci.js';
 const R = Math.random, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yum = x => x * x * (3 - 2 * x), v = new T.Vector3(), w2 = new T.Vector3(), q = new T.Quaternion(), sec = L => L[R() * L.length | 0];
 const YESIL = ['#2f7d1e', '#4b9a2a', '#1f5f1c', '#6fae35'], KURU = ['#8a4a1c', '#a8652a', '#5e3416', '#94702c'], GUL = ['#a30d2c', '#c42348', '#7d0a22', '#d8506c'], SOLUK = ['#4a2530', '#5f3a3c', '#38222a'];
 const tozat = (S, p, b, n, h, renk, a = .2) => { for (let i = 0; i < n; i++) { const y = R() * 6.28; S.yon(Math.cos(y) * h * (.3 + R()), Math.sin(y) * h * (.3 + R()) + .2, R() * .5, v); S.toz.ekle({ x: p.x + v.x * .1, y: p.y + v.y * .1, z: p.z + v.z * .1, vx: v.x, vy: v.y, vz: v.z, s: .92, b: b * .55, by: b * 1.2, o: .4 + R() * .4, a, toz: true, renk: Array.isArray(renk) ? sec(renk) : renk }); } };
@@ -61,8 +61,8 @@ export const TEMALI = {
         if (t > .45 && t < 2 && R() < .85) for (let i = 0; i < 2; i++) { S.yon((R() - .5) * 1.3 * b, (-.45 - R() * .4) * b, b * .75, v); const d = { x: m.x + v.x, y: m.y + v.y, z: m.z + v.z }; S.yon((R() - .5) * .4, -1.4 - R() * 2.6, 0, v); S.toz.ekle({ ...d, vx: v.x, vy: v.y, vz: v.z, s: 1.014, b: .06 + R() * .1, o: .3 + R() * .35, a: 1, toz: true, renk: sec(['#6d0510', '#8e0a16', '#4a0309']) }); } }; },
     cik3(S, a, z, p, b) { if (R() < .5) tozat(S, p, b, 1, 1.4, '#3a0509', .2); if (a.ozel >= 0 && R() < .1) this.yarasa(S, p, b * .7, 1, 0); } },
 
-  // 7. Golge Hanceri: havada kaybolur, yapragin ustunde golgeden cikar. 20'de karanlikta iki goz acilir, kapusonlu suikastci karsidan cikip bicagini bogaz hizasinda ceker. 1'de duman olur, geriye saplanmis bir hancer kalir
-  7: { hazir: () => { const A = suikastci(), P = suikast(); A.kare(.3, .016); A.birak(); P.material.uniforms.uAdam.value = A.tex; return [P, savur(), golge(), hancer()]; }, cik: 560, sarj: 400, dus: 110,
+  // 7. Golge Hanceri: havada kaybolur, yapragin ustunde golgeden cikar. 20'de karanlikta iki goz acilir, golgeden bir kapuson belirir, bicagi bogaz hizasinda ceker. 1'de duman olur, geriye saplanmis bir hancer kalir
+  7: { hazir: () => [suikast(), savur(), golge(), hancer()], cik: 560, sarj: 400, dus: 110,
     is(S, p, b, n, h, a = .3) { tozat(S, p, b, n, h, ['#07090d', '#0f131a', '#1a212c'], a); },
     carp(S, a, c, z, k) { yerToz(S, c, z.boy, Math.min(7, Math.round(c.g * .6)) * k, '#12151b', .2); if (c.g > 6) for (let i = 0; i < 5 * k; i++) { const y = R() * 6.28, h = 3 + R() * 5; S.kiv.ekle({ x: c.x, y: .1, z: c.z, vx: Math.cos(y) * h, vy: 1 + R() * 2.5, vz: Math.sin(y) * h, g: new T.Vector3(0, -14, 0), s: .95, o: .12 + R() * .18, k: .012, u: .05, ak: .7, renk: '#a6d6e8' }); } },
     iz(S, a, z, p) { S.toz.ekle({ x: p.x, y: p.y, z: p.z, vx: (R() - .5) * .4, vy: .12, vz: (R() - .5) * .4, b: z.boy * 1.5, by: z.boy * .6, o: .28 + R() * .22, a: .3, toz: true, renk: '#06080c' }); },
@@ -70,10 +70,10 @@ export const TEMALI = {
     indi(S, a, z, p, bas) { this.is(S, p, z.olcek, bas ? 12 : 6, 4, .34); S.sars = Math.max(S.sars, bas ? 3 : 1); },
     dolu(S, a, z, sj, U) { U.uIsik.value = sj * .35; if (sj <= 0) return; const m = z.g.position, b = z.g.scale.x, V = perdeKoy(S, a, z, 'suikast', suikast, m, b, -.42 * (1 - sj) - .001).material.uniforms; V.uDur.value.set(.6, 0, 0, 0); V.uGoz.value = yum(ara(.42, .7, sj)) * (1 - .9 * Math.exp(-(((sj - .82) / .045) ** 2))); // gozler acilir, bir kez kirpar
       if (R() < .8) { S.yon((R() - .5) * 11, (R() - .3) * 7, -.5, v); S.toz.ekle({ x: m.x + v.x, y: m.y + v.y, z: m.z + v.z, vx: -v.x * .9, vy: -v.y * .9, vz: 0, s: 1, b: .7, by: .9, o: .5, a: .22, toz: true, renk: '#06080c' }); } },
-    yirmi(S, a, z, o) { const U = z.g.userData.U, A = suikastci(), yer = new T.Vector3(); let k = 0; a.cop.push(A); const nok = (m, b, x, y, on = 0) => S.yon(x * b, y * b, on, yer).add(m);
-      o.f = (t, dt, m, b, cik) => { if (t < 2.75) A.kare(t, dt); const P = A.P, V = perdeKoy(S, a, z, 'suikast', suikast, m, b, t, cik).material.uniforms, ol = P[8], g = ara(-.02, .14, t); V.uAdam.value = A.tex; V.uDur.value.set(ol, 0, 0, g); V.uBas.value = P[6] * Math.PI / 180; V.uGoz.value = (1 + 1.2 * Math.exp(-Math.abs(t - KES) * 7)) * (1 - yum(ara(2.35, 2.75, t)));
-        // celikte gezen parilti, sonra tek gozde yildiz
-        const n = ara(.2, .4, t), e = ara(.4, .58, t), ka = P[3] * Math.PI / 180; if (n > 0 && n < 1) { const u = .5 + n * 3.7, h = .3 - n * .2; V.uPir.value.set((P[1] + Math.cos(ka) * u - Math.sin(ka) * h - ORTA[0]) * ol + ORTA[0], (P[2] + Math.sin(ka) * u + Math.cos(ka) * h - ORTA[1]) * ol + ORTA[1], Math.sin(n * Math.PI) * 1.1, 3.2); } else if (e > 0 && e < 1) V.uPir.value.set(.62, 3.62, Math.sin(e * Math.PI) * 1.2, 2.4); else V.uPir.value.z = 0;
+    yirmi(S, a, z, o) { const U = z.g.userData.U, yer = new T.Vector3(), D = Math.PI / 180; let k = 0, P0 = poz(-.06); const nok = (m, b, x, y, on = 0) => S.yon(x * b, y * b, on, yer).add(m);
+      o.f = (t, dt, m, b, cik) => { const P = poz(t), V = perdeKoy(S, a, z, 'suikast', suikast, m, b, t, cik).material.uniforms, ol = P[7]; V.uDur.value.set(ol, P[6], 0, ara(-.02, .2, t)); V.uBas.value = P[5] * D; V.uBic.value.set(P[1], P[2], P[3] * D, P[4]); V.uBicO.value.set(P0[1], P0[2], P0[3] * D); P0 = P; V.uGoz.value = (1 + 1.2 * Math.exp(-Math.abs(t - KES) * 7)) * (1 - yum(ara(2.35, 2.75, t)));
+        // celigin agzinda gezen parilti
+        const n = ara(.3, .52, t), ka = P[3] * D; if (n > 0 && n < 1) { const u = 1.3 + n * 2.95, h = -.36 * (1 - (u / 4.35) ** 2.8); V.uPir.value.set((P[1] + Math.cos(ka) * u - Math.sin(ka) * h - ORTA[0]) * ol + ORTA[0] + P[6], (P[2] + Math.sin(ka) * u + Math.cos(ka) * h - ORTA[1]) * ol + ORTA[1], Math.sin(n * Math.PI) * 1.1, 3.2); } else V.uPir.value.z = 0;
         if (t > .55 && t < 1.7) { const W = perdeKoy(S, a, z, 'savur', savur, m, b, t, cik, -1.15); W.renderOrder = 4; W.visible = true; } else if (a.savur) a.savur.visible = false;
         if (!k) { k = 1; S.sars = 5; this.is(S, m, b * 1.4, 14, 6, .4); }
         if (k === 1 && t > KES) { k = 2; S.sars = 11; a.k.classList.add('kesildi'); S.parla(m, '#cfeaf5', 120); for (let i = 0; i < 60; i++) { const x = (R() - .5) * 10, s = R() < .5 ? -1 : 1, h = 3 + R() * 6; nok(m, b, x, .62 + .05 * x * x, .9); S.yon((-.9 + R() * .7) * h, s * (.3 + R()) * h, R(), v); S.kiv.ekle({ x: yer.x, y: yer.y, z: yer.z, vx: v.x, vy: v.y, vz: v.z, g: S.yon(0, -9, 0).clone(), s: .945, o: .5 * (.4 + R()), k: .014, u: .055, ak: .8, renk: R() < .3 ? '#ff6a3c' : '#a6d6e8' }); } this.is(S, m, z.olcek, 10, 5, .34); }

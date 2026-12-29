@@ -1,70 +1,73 @@
-// Golge Hanceri'nin 20'si: karanliktan firlayip zari kesip gecen kapusonlu golge. Eklemleri anahtar pozlardan, dizi ve dirsegi iki kemikli cozumden,
-// pelerini ipler halinde sarkan bir kumastan gelir. Resmi tuvale cizilir, isigini tema-perde.js'deki "suikast" verir.
-// Birim zar yaricapi, zar (0,0)'da. Kanallar: a govde, r ton (pelerin koyu, beden acik), g kivrim, b celik
+// Golge Hanceri'nin 20'si: karanlikta iki goz acilir, kapusonlu suikastci tam karsidan cikar, bicagi bogaz hizasina kaldirir ve tek hamlede ceker.
+// Resim her karede tuvale boyanir; isigini, gozlerini ve dumana karismasini tema-perde.js'deki "suikast" verir. Birim zar yaricapi, zar (0,0)'da
 import * as T from 'three';
-export const ALAN = [-7.5, -2.2, 15, 9.6], KES = .42; // sol, alt, en, boy; kesigin parladigi an
-const PX = 80, D = Math.PI / 180, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), yum = x => x * x * (3 - 2 * x);
-// t, kalca x y, govde egimi, bas, on ayak x y aci, arka ayak x y aci, hancerli el (omuzdan aci, uzaklik), namlu acisi, obur el (aci, uzaklik)
+export const ALAN = [-6.3, -1.5, 11.9, 7.1], KES = .68, ORTA = [0, 2.5], BOYUN = [0, 1.9]; // alan: sol, alt, en, boy. KES: kesigin parladigi an
+const PX = 96, D = Math.PI / 180, ara = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+// t, el x y, bicak acisi, dirsek x y, bas egimi, omuz kaymasi, olcek
 const POZ = [
-  [-.05, -7.6, 1.2, 50, 8, -6.2, .1, -10, -9.3, .3, -60, 188, 1.3, 170, 330, 1.1],
-  [.05, -1.9, 1.75, 62, 10, .3, .75, 15, -4.7, 1.0, -75, 262, 1.4, 285, 215, 1.1],
-  [.12, 2.9, 1.3, 46, 4, 4.9, -.45, 0, .4, -.3, -48, 350, 1.5, 362, 205, 1.3],
-  [.3, 3.4, .92, 50, 4, 5.2, -.5, 0, .8, -.42, -44, 366, 1.53, 384, 202, 1.4],
-  [1.2, 3.46, .98, 47, 6, 5.2, -.5, 0, .86, -.42, -44, 363, 1.52, 379, 204, 1.38],
-  [1.5, 3.4, .98, 30, 2, 4.75, -.5, 0, 1.7, -.42, -52, 326, 1.5, 296, 222, 1.2],
-  [3.4, 3.4, .9, 24, -2, 4.75, -.5, 0, 1.75, -.42, -54, 322, 1.48, 292, 228, 1.2]];
-const poz = t => { let i = 0; while (i < POZ.length - 2 && t > POZ[i + 1][0]) i++; const a = POZ[i], b = POZ[i + 1], u = ara(a[0], b[0], t), e = i < 2 ? u : i === 2 ? 1 - (1 - u) ** 3 : yum(u); return a.map((x, k) => x + (b[k] - x) * e); };
-// iki kemik: kok ile uc arasindaki eklem. yon: hangi yana bukulur
-const eklem = ([ax, ay], [bx, by], l1, l2, yon) => { const dx = bx - ax, dy = by - ay, d = Math.min(l1 + l2 - .01, Math.hypot(dx, dy) || .01), c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), f = Math.atan2(dy, dx) + yon * Math.acos(Math.max(-1, Math.min(1, c))); return [ax + Math.cos(f) * l1, ay + Math.sin(f) * l1]; };
+  [-.06, -2.9, -1.9, 62, -4.6, -2.4, 6, 0, .6],
+  [.13, -1.62, 1.86, 7, -3.95, .3, -4, .1, 1.07],
+  [.24, -1.8, 1.62, 12, -4.0, .1, -2, 0, 1],
+  [.48, -1.78, 1.6, 12, -4.0, .1, -1, 0, 1.01],
+  [.61, .1, 1.7, 8, -2.7, .15, 5, .16, 1.04],
+  [.685, -3.55, 2.0, -3, -4.6, .6, -7, -.3, 1.1],
+  [.86, -3.95, 1.75, 34, -4.75, .0, -9, -.34, 1.05],
+  [1.12, -3.62, 1.2, 76, -4.7, -1.0, -7, -.28, 1.02],
+  [1.9, -3.58, 1.12, 79, -4.7, -1.1, -4, -.22, 1],
+  [2.7, -3.5, .2, 84, -4.6, -2, -2, -.1, .84]];
+const EG = [x => 1 - (1 - x) ** 3, x => x * x * (3 - 2 * x), x => x, x => x * x * (3 - 2 * x), x => x ** 2.2, x => 1 - (1 - x) ** 2, x => 1 - (1 - x) ** 3, x => x, x => x * x * (3 - 2 * x)];
+const poz = t => { let i = 0; while (i < POZ.length - 2 && t > POZ[i + 1][0]) i++; const a = POZ[i], b = POZ[i + 1], e = EG[i](ara(a[0], b[0], t)); return a.map((x, k) => x + (b[k] - x) * e); };
 
 export function suikastci() {
-  const c = document.createElement('canvas'); c.width = ALAN[2] * PX; c.height = ALAN[3] * PX; const x = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter; tex.colorSpace = T.NoColorSpace;
-  const IP = 10, DG = 12; let ip = null, son = null, art = 0; x.setTransform(PX, 0, 0, -PX, -ALAN[0] * PX, (ALAN[1] + ALAN[3]) * PX); x.lineJoin = x.lineCap = 'round';
-  const boya = (r, g = 0, b = 0) => { x.fillStyle = x.strokeStyle = `rgb(${r},${g},${b})`; }, yol = L => { x.beginPath(); L.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
-  // incelen uzuv
-  const uzuv = (a, b, ra, rb) => { const f = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, u = Math.cos(f), v = Math.sin(f); yol([[a[0] + u * ra, a[1] + v * ra], [b[0] + u * rb, b[1] + v * rb], [b[0] - u * rb, b[1] - v * rb], [a[0] - u * ra, a[1] - v * ra]]); for (const [p, r] of [[a, ra], [b, rb]]) { x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fill(); } };
-  const yerel = (p, aci, f) => { x.save(); x.translate(p[0], p[1]); x.rotate(aci); f(); x.restore(); };
-  const egri = L => { x.beginPath(); x.moveTo(...L[0]); for (let i = 1; i < L.length; i += 3) x.bezierCurveTo(...L[i], ...L[i + 1], ...L[i + 2]); x.closePath(); x.fill(); };
-  const bacak = (k, ay, aci) => { const bil = [ay[0] - .12 * Math.cos(aci), ay[1] + .2 - .1 * Math.sin(aci)], d = eklem(k, bil, 1.16, 1.18, 1); uzuv(k, d, .29, .185); uzuv(d, bil, .185, .105); yerel(bil, aci, () => { egri([[-.17, .12], [-.2, -.05], [-.19, -.2], [-.14, -.24], [.1, -.26], [.42, -.26], [.56, -.22], [.58, -.12], [.3, -.04], [.14, .14]]); }); };
-  function eklemler(t) {
-    const P = poz(t), kal = [P[1], P[2]], e = P[3] * D, tx = Math.sin(e), ty = Math.cos(e), boyun = [kal[0] + tx * 1.5, kal[1] + ty * 1.5], om = [kal[0] + tx * 1.24, kal[1] + ty * 1.24], el = (a, u) => [om[0] + Math.cos(a * D) * u, om[1] + Math.sin(a * D) * u];
-    return { P, kal, e, tx, ty, boyun, om, el1: el(P[11], P[12]), el2: el(P[14], P[15]) };
-  }
-  // pelerin: boyundan sirta dizilen ipler
-  const as = (E, k) => { const u = k / (IP - 1), s = .2 - .62 * u, y = -.06 - .22 * u; return [E.boyun[0] + E.ty * s + E.tx * y, E.boyun[1] - E.tx * s + E.ty * y]; };
-  function kumas(E, t, dt) {
-    if (!ip) ip = Array.from({ length: IP }, (_, k) => { const [ax, ay] = as(E, k), l = (3 + .3 * Math.sin(k * 2.3) + .9 * k / IP) / (DG - 1); return { l, n: Array.from({ length: DG }, (_, i) => ({ x: ax - i * l * .95, y: ay - i * l * .2, ex: ax - i * l * .95, ey: ay - i * l * .2 })) }; });
-    // ruzgar: atilisin havasi pelerini geride tutar, sonra diner ve kumas iner. Arkadaki ipler daha cok kalkar
-    const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n, g = t < .12 ? 0 : Math.exp(-Math.max(0, t - 1.05) * 2.6), fren = t > .04 && t < .17 ? 1e-60 : .02; for (let s = 1; s <= n; s++) { const E2 = eklemler(t - dt + h * s), sur = Math.pow(fren, h);
-      ip.forEach((p, k) => { const a = as(E2, k), u = k / (IP - 1); p.n.forEach((q, i) => { if (!i) { q.x = a[0]; q.y = a[1]; return; } const vx = (q.x - q.ex) * sur, vy = (q.y - q.ey) * sur, f = t * 8 - i * .62 + k * .42; q.ex = q.x; q.ey = q.y; q.x += Math.max(-.3, Math.min(.3, vx)) + (-85 * g - 3 + Math.sin(f * .7) * 14 * g) * h * h; q.y += Math.max(-.3, Math.min(.3, vy)) + (-34 + g * (4 + 76 * u) + (t > .13 && t < .42 ? (u - .62) * 135 : 0) + Math.sin(f) * (18 + 44 * g) * i / DG * ara(.3, .8, t)) * h * h; });
-        for (let r = 0; r < 5; r++) for (let i = 1; i < DG; i++) { const q = p.n[i], o = p.n[i - 1], dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1e-5, f = (d - p.l) / d; if (i === 1) { q.x -= dx * f; q.y -= dy * f; } else { q.x -= dx * f * .5; q.y -= dy * f * .5; o.x += dx * f * .5; o.y += dy * f * .5; } } for (const q of p.n) if (q.y < -.5) { q.y = -.5; q.ex = q.x; } }); }
-  }
-  function ciz(E, t) {
-    const { P, kal, e, tx, ty, boyun, om, el1, el2 } = E;
-    // pelerin: komsu iplerin arasi doldurulur, etegi yirtik
-    const ipler = ip.map(p => { const L = []; for (let i = 0; i + 1 < DG; i++) { const a = p.n[Math.max(0, i - 1)], b = p.n[i], c = p.n[i + 1], d = p.n[Math.min(DG - 1, i + 2)]; for (let j = 0; j < 4; j++) { const u = j / 4, f = (A, B, C, E) => .5 * (2 * B + (C - A) * u + (2 * A - 5 * B + 4 * C - E) * u * u + (3 * B - A - 3 * C + E) * u ** 3); L.push([f(a.x, b.x, c.x, d.x), f(a.y, b.y, c.y, d.y)]); } } L.push([p.n[DG - 1].x, p.n[DG - 1].y]); return L; });
-    boya(70); x.lineWidth = .035; for (let k = 0; k + 1 < IP; k++) { const a = ipler[k], b = ipler[k + 1], u = a.at(-1), v = b.at(-1), i = -5 - (k * 7 % 4), o = [(a.at(i)[0] + b.at(i)[0]) / 2, (a.at(i)[1] + b.at(i)[1]) / 2]; yol([...a, [u[0] * .35 + o[0] * .65 , u[1] * .35 + o[1] * .65], o, v, ...b.slice().reverse()]); x.stroke(); }
-    x.save(); x.globalCompositeOperation = 'source-atop'; for (let k = 1; k < IP - 1; k++) { boya(70, k % 2 ? 140 : 80); x.lineWidth = k % 2 ? .045 : .1; x.beginPath(); ipler[k].forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.globalAlpha = .5; x.stroke(); } x.restore();
-    // arkadaki kol ve bacak, sonra govde
-    boya(105); const d2 = eklem(om, el2, .8, .74, -1); uzuv(om, d2, .19, .14); uzuv(d2, el2, .14, .085); x.beginPath(); x.arc(...el2, .115, 0, 7); x.fill();
-    boya(110); bacak([kal[0] - .06, kal[1]], [P[8], P[9]], P[10] * D); boya(140); bacak([kal[0] + .06, kal[1] - .02], [P[5], P[6]], P[7] * D);
-    { const di = (A, B, u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u], o = [P[5], P[6] + .5], r = [P[8], P[9] + .5], c = Math.cos(e), n = Math.sin(e); boya(120, 20); for (const [h2, w] of [[r, -1], [o, 1]]) { const m = di(kal, h2, .42), f = Math.atan2(h2[1] - kal[1], h2[0] - kal[0]) + 1.57, X = Math.cos(f), Y = Math.sin(f); yol([[kal[0] - c * .36, kal[1] + n * .36 + .1], [kal[0] + c * .36, kal[1] - n * .36 + .1], [m[0] + X * .3, m[1] + Y * .3], [m[0] + X * .1 + (h2[0] - kal[0]) * .07, m[1] + Y * .1 + (h2[1] - kal[1]) * .07], [m[0], m[1]], [m[0] - X * .16 + (h2[0] - kal[0]) * .1, m[1] - Y * .16 + (h2[1] - kal[1]) * .1], [m[0] - X * .34, m[1] - Y * .34]]); } }
-    yerel(kal, -e, () => { boya(130); egri([[-.33, -.3], [-.4, .2], [-.3, .5], [-.36, .95], [-.44, 1.3], [-.2, 1.5], [0, 1.5], [.25, 1.5], [.44, 1.3], [.38, .95], [.3, .5], [.36, .2], [.34, -.3], [.1, -.42], [-.1, -.42], [-.33, -.3]]); boya(130, 190); x.lineWidth = .05; x.beginPath(); x.moveTo(-.33, .22); x.quadraticCurveTo(0, .12, .33, .2); x.stroke(); boya(130, 120); x.beginPath(); x.moveTo(-.34, 1.2); x.lineTo(.3, .3); x.stroke(); });
-    // hancerli kol
-    boya(160); const d1 = eklem(om, el1, .8, .74, -1); uzuv(om, d1, .2, .145); uzuv(d1, el1, .15, .09); boya(160, 170); x.lineWidth = .035; for (const s of [.45, .8]) { const a = [d1[0] + (el1[0] - d1[0]) * s, d1[1] + (el1[1] - d1[1]) * s], f = Math.atan2(el1[1] - d1[1], el1[0] - d1[0]) + 1.57; x.beginPath(); x.moveTo(a[0] + Math.cos(f) * .11, a[1] + Math.sin(f) * .11); x.lineTo(a[0] - Math.cos(f) * .11, a[1] - Math.sin(f) * .11); x.stroke(); }
-    if (t > .15) yerel(el1, P[13] * D, () => { boya(150, 120); x.fillRect(-.3, -.045, .46, .09); x.beginPath(); x.arc(-.33, 0, .075, 0, 7); x.fill(); egri([[.12, .3], [.2, .22], [.2, .1], [.2, 0], [.2, -.1], [.2, -.22], [.12, -.3], [.1, -.15], [.1, .15], [.12, .3]]); boya(255, 0, 255); egri([[.18, .085], [.6, .13], [1.15, .11], [1.75, -.03], [1.2, -.1], [.6, -.095], [.18, -.085], [.17, 0], [.17, 0], [.18, .085]]); boya(255, 0, 150); yol([[.2, .0], [1.6, -.02], [.9, -.075], [.2, -.08]]); });
-    boya(150); x.beginPath(); x.arc(...el1, .13, 0, 7); x.fill();
-    // omuz ortusu ve kapuson. Yuzu bos karanlik
-    const bas = -e * .5 + P[4] * D, B = [boyun[0] + Math.sin(e * .7) * .3 + .05, boyun[1] + Math.cos(e * .7) * .3];
-    yerel(boyun, -e, () => { boya(88); egri([[-.12, .28], [-.5, .1], [-.66, -.3], [-.6, -.72], [-.4, -.6], [-.25, -.74], [-.05, -.62], [.12, -.76], [.3, -.6], [.44, -.62], [.56, -.3], [.42, .1], [.1, .28]]); boya(88, 130); x.lineWidth = .03; for (const [a, b] of [[-.3, -.42], [.02, -.04], [.26, .34]]) { x.beginPath(); x.moveTo(a * .4, .1); x.quadraticCurveTo(a * 1.1, -.2, b, -.55); x.stroke(); } });
-    yerel(B, bas, () => { boya(112); egri([[.22, -.44], [.4, -.27], [.49, -.02], [.56, .13], [.44, .4], [.14, .52], [-.1, .5], [-.36, .47], [-.5, .36], [-.72, .06], [-.54, .05], [-.48, -.1], [-.45, -.26], [-.4, -.5], [-.1, -.56], [.22, -.44]]); boya(112, 150); x.lineWidth = .03; x.beginPath(); x.moveTo(.02, .5); x.bezierCurveTo(-.14, .26, -.14, -.1, -.06, -.46); x.stroke(); boya(6); egri([[.25, -.37], [.4, -.2], [.44, 0], [.49, .1], [.36, .2], [.2, .17], [.13, .02], [.08, -.14], [.12, -.3], [.25, -.37]]); });
-  }
-  return { tex, uc: new T.Vector2(), el: new T.Vector2(), govde: new T.Vector2(),
+  const c = document.createElement('canvas'); c.width = Math.round(ALAN[2] * PX); c.height = Math.round(ALAN[3] * PX); const x = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.premultiplyAlpha = true; tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter; tex.colorSpace = T.NoColorSpace;
+  x.setTransform(PX, 0, 0, -PX, -ALAN[0] * PX, (ALAN[1] + ALAN[3]) * PX); x.lineJoin = x.lineCap = 'round'; let son = null;
+  // yol: [x, y] cizgi, [ax, ay, bx, by, x, y] egri
+  const yol = L => { const p = new Path2D(); L.forEach((q, i) => !i ? p.moveTo(...q) : q.length === 2 ? p.lineTo(...q) : p.bezierCurveTo(...q)); p.closePath(); return p; };
+  const gec = (a, b, ...R) => { const g = x.createLinearGradient(...a, ...b); R.forEach((r, i) => g.addColorStop(i / (R.length - 1), r)); return g; };
+  // boyanan yuz: dolgu, sonra isigin geldigi kenari icten aydinlanir
+  const yuz = (p, dolgu, isik = 0, en = .12, a = [-3, 5], b = [2, 0]) => { x.fillStyle = dolgu; x.fill(p); if (!isik) return; x.save(); x.clip(p); x.lineWidth = en; x.strokeStyle = gec(a, b, `rgba(150,196,216,${isik})`, `rgba(96,128,146,${isik * .35})`, 'rgba(60,80,96,0)'); x.stroke(p); x.restore(); };
+  const cizgi = (L, renk, en) => { x.strokeStyle = renk; x.lineWidth = en; x.stroke((() => { const p = new Path2D(); L.forEach((q, i) => !i ? p.moveTo(...q) : p.bezierCurveTo(...q)); return p; })()); };
+  const uzuv = (a, b, ra, rb) => { const f = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, u = Math.cos(f), v = Math.sin(f), p = new Path2D(); p.arc(a[0], a[1], ra, f, f + Math.PI); p.lineTo(b[0] - u * rb, b[1] - v * rb); p.arc(b[0], b[1], rb, f + Math.PI, f + 2 * Math.PI); p.closePath(); return p; };
+  const govde = (P, t) => {
+    const s = P[7], n = Math.sin(t * 2.1) * .03; x.save(); x.translate(s * .5, n);
+    // pelerin ve omuzlar
+    yuz(yol([[-1.2, 2.2], [-1.9, 1.8, -2.8, 1.62, -3.4, 1.05], [-3.95, .5, -4.35, -.4, -4.7, -1.6], [4.6, -1.6], [4.25, -.4, 3.85, .55, 3.3, 1.05], [2.7, 1.62, 1.9, 1.8, 1.2, 2.2]]), gec([0, 2.2], [0, -1.5], '#20252e', '#12151b', '#090b0f'), .5, .16);
+    for (const [a, b, k] of [[-2.2, -3.1, .9], [-1.5, -2.0, 1], [2.1, 3.0, .7], [1.4, 1.9, .8]]) { cizgi([[a, 1.55], [a * 1.1, .8, b, .2, b * 1.06, -1.5]], `rgba(5,6,9,${.75 * k})`, .13); cizgi([[a - .1, 1.55], [a * 1.1 - .1, .8, b - .1, .2, b * 1.06 - .1, -1.5]], `rgba(74,90,106,${.4 * k})`, .045); }
+    // boyun sargisi
+    yuz(yol([[-1.62, 2.1], [-1.75, 1.2, -1.0, .35, .1, .28], [1.15, .35, 1.75, 1.2, 1.55, 2.1]]), gec([-1, 2], [1, .3], '#2b313c', '#171b22', '#0c0e13'), .55, .1); cizgi([[-1.35, 1.62], [-.7, .95, .7, .9, 1.3, 1.55]], 'rgba(4,5,8,.8)', .11); cizgi([[-1.2, 1.2], [-.6, .7, .7, .62, 1.12, 1.15]], 'rgba(4,5,8,.7)', .08); cizgi([[-1.32, 1.7], [-.7, 1.05, .7, 1.0, 1.28, 1.63]], 'rgba(92,112,130,.35)', .035); x.restore();
+  };
+  const bas = P => {
+    x.save(); x.translate(...BOYUN); x.rotate(P[6] * D); x.translate(-BOYUN[0], -BOYUN[1]);
+    // kapuson: disi, agzi, icinin karanligi
+    yuz(yol([[-1.72, 1.35], [-1.95, 2.3, -1.78, 3.35, -1.32, 4.15], [-.98, 4.78, -.5, 5.18, .02, 5.34], [.62, 5.24, 1.1, 4.82, 1.42, 4.1], [1.8, 3.25, 1.86, 2.3, 1.66, 1.35], [.9, .82, -.95, .82, -1.72, 1.35]]), gec([-1.5, 5], [1.3, 1.2], '#3c4552', '#232933', '#12151b', '#0d1015'), .85, .14, [-2, 5.4], [1.4, 2.4]);
+    x.fillStyle = 'rgba(8,10,14,.55)'; x.fill(yol([[.35, 5.3], [.9, 4.9, 1.5, 4.1, 1.75, 3], [1.9, 2.2, 1.8, 1.6, 1.66, 1.2], [1.2, 1.2], [1.4, 2.4, 1.36, 3.9, .35, 5.3]])); cizgi([[-.72, 4.86], [-1.3, 4.1, -1.56, 3.0, -1.42, 1.7]], 'rgba(8,10,14,.6)', .1); cizgi([[-.62, 4.9], [-1.2, 4.1, -1.46, 3.0, -1.32, 1.7]], 'rgba(124,150,170,.28)', .04);
+    const ic = yol([[-1.02, 1.62], [-1.3, 2.5, -1.24, 3.4, -.86, 4.02], [-.6, 4.42, -.3, 4.62, .06, 4.66], [.44, 4.6, .74, 4.36, .95, 3.96], [1.26, 3.3, 1.26, 2.5, 1.0, 1.62], [.5, 1.2, -.5, 1.2, -1.02, 1.62]]); x.lineWidth = .17; x.strokeStyle = gec([-1.3, 4.6], [1.2, 1.8], '#55616f', '#2a313b', '#14181e'); x.stroke(ic); x.fillStyle = gec([0, 4.6], [0, 2.4], '#020203', '#07080a'); x.fill(ic);
+    x.save(); x.clip(ic); // yuz maskesi, burun sirti ve kivrimlar
+    yuz(yol([[-1.2, 3.02], [-.75, 3.08, -.35, 2.98, -.16, 3.2], [-.06, 3.3, .1, 3.3, .18, 3.2], [.38, 2.98, .78, 3.06, 1.2, 2.98], [1.15, 1.9, .7, 1.25, .02, 1.12], [-.7, 1.25, -1.15, 1.9, -1.2, 3.02]]), gec([-.9, 3], [.9, 1.5], '#333b47', '#1c2129', '#0c0e12'), .6, .07); x.fillStyle = 'rgba(120,146,166,.17)'; x.fill(yol([[-.13, 3.2], [-.3, 2.75, -.32, 2.55, -.24, 2.42], [.02, 2.36], [.02, 3.25]])); x.fillStyle = 'rgba(3,4,6,.5)'; x.fill(yol([[.05, 3.22], [.26, 2.75, .3, 2.55, .24, 2.42], [.5, 2.2, .8, 1.7, .7, 1.2], [1.3, 1.6], [1.25, 3]]));
+    for (const [y, e] of [[2.6, .5], [2.2, .6], [1.82, .42]]) { cizgi([[-1.05, y + .24], [-.5, y - .06, .4, y - .1, 1.0, y + .2]], `rgba(3,4,6,${e})`, .06); cizgi([[-1.05, y + .29], [-.5, y, .1, y - .04, .4, y + .0]], `rgba(120,144,164,${e * .3})`, .025); } x.restore(); x.restore();
+  };
+  const kol = P => {
+    const el = [P[1], P[2]], di = [P[4], P[5]], f = Math.atan2(el[1] - di[1], el[0] - di[0]), bil = [el[0] - .2 * Math.cos(f) - .12, el[1] - .2 * Math.sin(f) - .12];
+    // ust kol omuzdan dirsege, uzerinde pelerinin ucu; sonra on kol, dirsekte kumas burusur
+    const om = [-2.5 + P[7] * .5, .66]; yuz(uzuv(om, di, .95, .86), gec([om[0] - .6, om[1] + 1], [om[0] + .9, om[1] - 1], '#262c36', '#171b22', '#0c0e12'), .55, .13, [om[0] - 1.6, om[1] + 1.6], [om[0] + .6, om[1] - .4]);
+    x.save(); x.translate(...di); x.rotate(f); const g0 = Math.hypot(bil[0] - di[0], bil[1] - di[1]), K = yol([[-.55, .62], [-.2, .92, g0 * .3, .8, g0 * .56, .72], [g0 * .62, .3, g0 * .62, -.3, g0 * .54, -.76], [g0 * .3, -.95, -.2, -.98, -.6, -.62], [-.98, -.3, -.96, .3, -.55, .62]]); x.fillStyle = '#07080b'; x.fill(yol([[g0 * .5, .72], [g0 * .7, .5, g0 * .7, -.5, g0 * .5, -.76]])); x.restore();
+    const kolu = () => { x.save(); x.translate(...di); x.rotate(f); yuz(K, gec([0, .9], [.2, -.95], '#303844', '#1a1f27', '#0b0d11'), .75, .12, [-.9, 1.4], [g0 * .7, -.7]); for (const [q, e] of [[-.3, .7], [.05, .8], [.42, .55]]) { cizgi([[q, .8], [q + .22, .35, q + .2, -.1, q - .06, -.5]], `rgba(5,6,9,${e})`, .085); cizgi([[q - .07, .82], [q + .15, .35, q + .13, -.05, q - .1, -.4]], `rgba(110,134,154,${e * .4})`, .03); } x.restore(); };
+    x.save(); x.translate(...di); x.rotate(f); const u = Math.hypot(bil[0] - di[0], bil[1] - di[1]); yuz(yol([[u * .42, .62], [u * .97, .43], [u * .99, -.42], [u * .42, -.62], [u * .36, 0]]), gec([0, .7], [0, -.7], '#4a4038', '#2a2420', '#120f0d'), .4, .06, [0, 1], [u, -.6]); for (const k of [.68, .8, .92]) { x.strokeStyle = 'rgba(8,7,6,.85)'; x.lineWidth = .1; x.beginPath(); x.moveTo(u * k, .68 - k * .27); x.quadraticCurveTo(u * k + .1, 0, u * k, -.67 + k * .27); x.stroke(); x.strokeStyle = 'rgba(150,150,150,.25)'; x.lineWidth = .025; x.beginPath(); x.moveTo(u * k - .055, .64 - k * .27); x.quadraticCurveTo(u * k + .045, .1, u * k - .03, -.2); x.stroke(); } x.restore();
+    kolu();
+    x.save(); x.translate(...el); x.rotate(P[3] * D);
+    // kabza ve namlu: yansiyan bantlar bicak oynadikca kayar
+    yuz(yol([[-1.02, .15], [.3, .17], [.3, -.17], [-1.02, -.15]]), gec([0, .2], [0, -.2], '#3a332d', '#1b1714', '#0c0a09')); x.fillStyle = gec([-1.1, .2], [-1.1, -.2], '#9fb0bb', '#3d4852'); x.beginPath(); x.arc(-1.08, 0, .19, 0, 7); x.fill();
+    const N = yol([[.4, .36], [2.7, .34], [3.4, .3, 3.95, .16, 4.35, -.04], [3.6, -.3, 2.9, -.42, 2.3, -.45], [.62, -.45], [.56, -.3, .48, -.26, .4, -.24]]); x.fillStyle = gec([0, .36], [0, -.45], '#8fa3b0', '#6c7f8c', '#51626e'); x.fill(N); x.save(); x.clip(N);
+    x.fillStyle = gec([.4, 0], [4.3, 0], '#dbe6ec', '#f6fbfd', '#c3d2da'); x.fill(yol([[.3, -.14], [2.5, -.13], [3.4, -.1, 3.9, -.06, 4.4, -.03], [4.4, -.6], [.3, -.6]])); const k0 = .9 - P[1] * .34; for (const [k, e, r] of [[0, .42, .62], [.95, .3, .5], [1.9, .2, .35], [-1.3, .3, .5]]) { x.fillStyle = `rgba(28,38,46,${r})`; x.fill(yol([[k0 + k, .5], [k0 + k + e, .5], [k0 + k + e - .5, -.6], [k0 + k - .5, -.6]])); } x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = .035; x.stroke(N); x.strokeStyle = 'rgba(20,28,34,.5)'; x.lineWidth = .03; x.beginPath(); x.moveTo(.3, -.13); x.bezierCurveTo(2.5, -.12, 3.4, -.09, 4.3, -.04); x.stroke(); x.restore();
+    yuz(yol([[.24, .52], [.42, .5], [.44, -.42], [.26, -.5]]), gec([.2, .5], [.4, -.5], '#8c9ca7', '#2c353d'));
+    // eldivenli yumruk: basparmak ustte, dort parmak kabzayi sarar
+    x.fillStyle = '#0a0c10'; x.fill(yol([[-.86, .3], [-.7, .52, .0, .55, .2, .4], [.3, .1, .28, -.3, .14, -.46], [-.2, -.6, -.7, -.52, -.86, -.34]])); for (let i = 0; i < 4; i++) { const a = -.82 + i * .255, h = [.0, .05, .06, .02][i], q = yol([[a, .3 + h], [a + .02, .46 + h, a + .22, .46 + h, a + .235, .3 + h], [a + .25, 0, a + .24, -.2, a + .21, -.38 - h], [a + .18, -.5 - h, a + .05, -.5 - h, a + .02, -.38 - h], [a - .01, -.2, a - .01, .1, a, .3 + h]]); yuz(q, gec([a, .45], [a + .25, -.45], '#454f5c', '#262c35', '#101318'), .8, .05, [a - .3, .8], [a + .3, -.3]); x.strokeStyle = 'rgba(6,8,11,.7)'; x.lineWidth = .035; x.beginPath(); x.moveTo(a + .02, .02); x.lineTo(a + .22, .0); x.stroke(); }
+    yuz(yol([[-.5, .36], [-.3, .62, .1, .66, .3, .52], [.4, .4, .3, .3, .14, .33], [-.1, .36, -.3, .3, -.5, .36]]), gec([-.4, .6], [.3, .3], '#4c5765', '#1d2229'), .8, .05, [-.6, .9], [.4, .1]); x.restore();
+  };
+  return { tex, P: null,
     kare(t, dt) {
-      if (son === null) { son = t - .016; dt = .016; } dt = Math.min(.06, Math.max(.001, t - son)); son = t; const E = eklemler(t); kumas(E, t, dt);
-      // atilirken ardinda golgesi kalir
-      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); art = t < .19 ? Math.exp(-dt * 24) : 0; if (art) { x.globalCompositeOperation = 'destination-in'; x.fillStyle = `rgba(0,0,0,${art})`; x.fillRect(0, 0, c.width, c.height); } else x.clearRect(0, 0, c.width, c.height); x.restore();
-      if (t < .13) for (let i = 3; i > 0; i--) { x.globalAlpha = .3; const G = eklemler(t - dt * i / 4), ky = G.kal[0] - E.kal[0]; x.save(); x.translate(0, 0); const eski = ip; ip = ip.map(p => ({ ...p, n: p.n.map(q => ({ x: q.x + ky, y: q.y })) })); ciz(G, t); ip = eski; x.restore(); } x.globalAlpha = 1;
-      ciz(E, t); tex.needsUpdate = true; const f = E.P[13] * D; this.uc.set(E.el1[0] + Math.cos(f) * 1.7, E.el1[1] + Math.sin(f) * 1.7); this.el.set(...E.el1); this.govde.set(E.kal[0], E.kal[1] + .7); },
+      const P = this.P = poz(t), hiz = son === null ? 0 : Math.hypot(P[1] - poz(t - dt)[1], P[2] - poz(t - dt)[2]); son = t; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); govde(P, t); bas(P);
+      // hizli cekiste kol ve bicak arkasinda silik kopyalar birakir
+      if (hiz > .25 && t > .1) for (let i = 5; i > 0; i--) { x.globalAlpha = .2; kol(poz(t - dt * i / 5)); } x.globalAlpha = 1; kol(P); tex.needsUpdate = true; },
     birak() { tex.dispose(); } };
 }

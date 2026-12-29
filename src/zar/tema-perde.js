@@ -1,7 +1,7 @@
 // Temali zarlarin perdeleri: kan ayi, kapusonlu suikastci, acilan gul, ates kanatlari, kor dalgasi. Zar yaricapi birimdir
 import * as T from 'three';
 import { perde } from './perde.js';
-import { ALAN, KES } from './suikastci.js';
+import { ALAN, KES, ORTA, BOYUN } from './suikastci.js';
 const DUM = `vec4 gur(vec3 p){ return texture(uGur, p); }`;
 // 6: kan ayi zarin arkasindan yukselir, onunden ince bulutlar gecer
 export const ay = perde(8, DUM + 'const vec3 KAN = vec3(.62, .012, .02), KOR = vec3(1., .16, .1);', `
@@ -18,29 +18,28 @@ void main(){ vec2 p = vP - vec2(0., .55); float r = length(p), t = max(uT, 0.), 
   // acilista halka
   float RR = 1. + (1. - exp(-t * 3.2)) * 6.6; c += KOR * exp(-pow((r - RR) / (.1 + t * .8), 2.)) * exp(-t * 4.6) * step(0., uT) * .4; c += KAN * exp(-r * 1.6) * dol * step(uT, 0.) * .6;
   yaz(c * son, a * son); }`);
-// 7: karanlik sis toplanir, kapusonlu golge soldan firlayip zari keser gecer, sagda cokup kalir. Bir an sonra kesik parlar, sis ikiye ayrilir. Golge dumana karisir. Resim: suikastci.js
-const EGRI = 'const vec3 AY = vec3(.36, .66, .82); float egri(float x){ return .1 + .038 * x * x + .015 * x; }';
-export const suikast = perde(9, DUM + EGRI + 'uniform sampler2D uAdam; const vec3 GECE = vec3(.0022, .003, .005);', `
-vec4 adam(vec2 p, float b){ vec2 q = (p - vec2(${ALAN[0].toFixed(2)}, ${ALAN[1].toFixed(2)})) / vec2(${ALAN[2].toFixed(2)}, ${ALAN[3].toFixed(2)}); if (q.x < .003 || q.x > .997 || q.y < .003 || q.y > .997) return vec4(0.); return texture(uAdam, q, b) * smoothstep(0., .16, q.x); }
-void main(){ vec2 p = vP; float r = length(p), t = max(uT, 0.), dol = smoothstep(-.42, -.04, uT), son = 1. - smoothstep(2.3, 3., uT), kt = uT - ${KES}; vec3 c = vec3(0.);
-  // kesik: zarin icinden gecen yay. Sis iki yana kayar, aradan harita gorunur
-  float v = p.y - egri(p.x), yan = sign(v), ac = kt < 0. ? 0. : (1. - exp(-kt * 10.)) * exp(-kt * .5) * (1. - smoothstep(1.3, 2.1, kt)), ucu = smoothstep(6.6, 2., abs(p.x + .3)), g = .3 * ac * ucu; vec2 m = p - vec2(-.35 * ac * yan, g * yan * .8);
-  vec4 w = gur(vec3(m * .06, uT * .05 + .2)); float n = gur(vec3(m * vec2(.1, .15) + (w.rg - .5) * .35 + vec2(uT * .05, 0.), uT * .05)).r * .62 + gur(vec3(m * vec2(.26, .34) + (w.gb - .5) * .3, .4 + uT * .06)).g * .38;
-  float d = 1.25 - length((m - vec2(.7, 1.25)) / vec2(6.3, 3.9)) * (1.55 - .4 * dol) - (n - .5) * 1.7, a = smoothstep(0., .8, d) * .9 * dol;
-  // ay isigi alan sis: golge onunde kapkara secilsin
-  float ay = exp(-length((p - vec2(3.1, 1.5)) / vec2(3.4, 2.4)) * 1.1) * smoothstep(-.1, .3, uT) + .3 * exp(-r * .7); c = GECE * a + AY * a * (ay * (.09 + .34 * smoothstep(.38, .72, n)) + .012 * smoothstep(.5, .75, n));
-  float ara = kt < 0. ? 1. : smoothstep(g - .05, g + .04, abs(v)); ara = mix(1., ara, min(1., ac * 3.) * ucu); a *= ara; c *= ara; c += AY * exp(-max(abs(v) - g, 0.) * 11.) * ara * a * ac * ucu * .75;
-  // golge: once kenari, sonra govdesi dumana karisir
-  float eri = smoothstep(1.75, 2.55, uT), yan2 = smoothstep(.3, .7, gur(vec3(p * vec2(.3, .16) + vec2(0., -uT * .16), .7)).r * .65 + gur(vec3(p * .6, uT * .1)).g * .35) * .8 + .2 * smoothstep(-.6, 3., p.y); vec2 kay = (vec2(n, w.b) - .5) * vec2(1.4, 1.1) * eri; vec4 A = adam(p - kay - vec2(0., eri * .3), 0.); float kal = smoothstep(eri * 1.25 - .22, eri * 1.25 - .02, yan2 + .02) * (1. - smoothstep(.85, 1., eri));
-  float h = A.a + A.r * 1.3, kn = 0.; for (int i = 1; i < 4; i++) { vec4 B = adam(p - kay - vec2(0., eri * .3) + vec2(-.028, .036) * float(i), float(i) * .5); kn += max(0., h - B.a - B.r * 1.3) / float(i); } kn *= .12 + .88 * smoothstep(.15, .24, uT);
-  vec3 G = vec3(.0016, .0022, .0034) * A.a + AY * (.018 * A.r + .05 * A.g * (1. - A.b)) + AY * kn * .34 * (.55 + .45 * smoothstep(-.6, 2.8, p.y)) * (1. + 2.2 * exp(-max(kt, 0.) * 5.) * step(0., kt));
-  float par = exp(-pow((p.x + p.y * .6 - 1.2 - 9. * max(0., uT - .16)) * 1.1, 2.)); G = mix(G, mix(vec3(.16, .23, .28), vec3(.8, .93, 1.), .35 + .65 * par) * (.45 + .55 * A.g), A.b); float ga = A.a * kal; c = mix(c, G / max(A.a, .001), ga); a = max(a, ga); c += AY * ga * smoothstep(.12, 0., yan2 + .02 - eri * 1.25) * eri * .06;
-  yaz(c * son, a * son); }`, { uAdam: () => null });
-// 7: hancerin havada biraktigi yay, sonra geciken kesik. Zarin onunden gecer
+// 7: karanlik cokerken iki goz acilir, suikastci tam karsidan cikar. Bicak cekilince kesik parlar, sis ikiye ayrilir. Sonra dumana karisir, en son gozleri soner. Resim: suikastci.js
+const EGRI = 'const vec3 AY = vec3(.36, .66, .82), KOR = vec3(1., .13, .03); float egri(float x){ return .62 + .05 * x * x; }', sy = x => x.toFixed(3);
+export const suikast = perde(9, DUM + EGRI + 'uniform sampler2D uAdam; uniform vec4 uDur, uPir; uniform float uGoz, uBas; const vec3 GECE = vec3(.0022, .003, .005);', `
+vec4 adam(vec2 p, float b){ vec2 q = (p - vec2(${sy(ALAN[0])}, ${sy(ALAN[1])})) / vec2(${sy(ALAN[2])}, ${sy(ALAN[3])}); return textureLod(uAdam, clamp(q, 0., 1.), b) * smoothstep(0., .05, q.x) * smoothstep(1., .95, q.x) * smoothstep(0., .22, q.y) * step(q.y, 1.); }
+void main(){ vec2 p = vP; float r = length(p), t = max(uT, 0.), dol = smoothstep(-.42, -.08, uT), son = 1. - smoothstep(2.35, 3., uT), kt = uT - ${KES}; vec3 c = vec3(0.);
+  float v = p.y - egri(p.x), yan = sign(v), ac = kt < 0. ? 0. : (1. - exp(-kt * 12.)) * exp(-kt * .8) * (1. - smoothstep(.9, 1.6, kt)), ucu = smoothstep(6.4, 2.4, abs(p.x)), g = .26 * ac * ucu; vec2 m = p - vec2(-.3 * ac * yan, g * yan * .8);
+  // sis: ortasi ay isigi alir, suikastci onunde kapkara secilir
+  vec4 w = gur(vec3(m * .06, uT * .05 + .2)); float n = gur(vec3(m * vec2(.11, .14) + (w.rg - .5) * .35, uT * .06)).r * .62 + gur(vec3(m * vec2(.28, .34) + (w.gb - .5) * .3, .4 + uT * .07)).g * .38;
+  float a = smoothstep(0., .8, 1.6 - length((m - vec2(0., 2.1)) / vec2(6.1, 5.)) * (1.55 - .4 * dol) - (n - .5) * 1.35) * .93 * dol; c = GECE * a + AY * a * smoothstep(-.05, .25, uT) * exp(-length((p - vec2(0., 3.3)) / vec2(3.3, 2.7)) * 1.15) * (.1 + .36 * smoothstep(.36, .72, n));
+  float ara = kt < 0. ? 1. : smoothstep(g - .05, g + .04, abs(v)); ara = mix(1., ara, min(1., ac * 3.) * ucu); a *= ara; c *= ara;
+  // suikastci: karanliktan belirir, sonunda dumana karisir
+  float eri = smoothstep(1.85, 2.6, uT), cz = smoothstep(.3, .7, gur(vec3(p * vec2(.2, .13) + vec2(0., -uT * .14), .7)).r * .65 + gur(vec3(p * .5, uT * .1)).g * .35); vec2 M = vec2(${ORTA.map(sy)}), f = (p - M - uDur.yz) / uDur.x + M, kay = (vec2(n, w.b) - .5) * vec2(1.3, 1.) * eri; vec4 A = adam(f - kay, 0.); vec3 b = pow(A.rgb / max(A.a, .001), vec3(2.2));
+  b *= .78 + .5 * gur(vec3(f.x * .5 + f.y * .3, f.y * .16 - f.x * .1, .35)).r; float sol = max(0., A.a - adam(f - kay + vec2(-.1, .1), 2.).a), sag = max(0., A.a - adam(f - kay + vec2(.1, .07), 2.).a), pat = kt > 0. ? exp(-kt * 5.) : 0.; b += AY * sol * (.5 + 2. * pat) + KOR * sag * .22 + b * pat * 2.;
+  b *= smoothstep(.25, 1., uDur.w); float ga = A.a * smoothstep(0., .45, uDur.w) * smoothstep(eri * 1.27 - .25, eri * 1.27 - .02, cz + .001) * (1. - smoothstep(.8, 1., eri)); c = mix(c, b, ga); a = max(a, ga); c += (AY * .8 + KOR * .25) * exp(-max(abs(v) - g, 0.) * 9.) * ara * a * ac * ucu * (1. - ga) * .6;
+  // gozler: iki ince kor. Bir an yildiz gibi parlar
+  float cb = cos(uBas), sb = sin(uBas); vec2 B = vec2(${BOYUN.map(sy)}), h = f - B; h = vec2(h.x * cb + h.y * sb, h.y * cb - h.x * sb) + B; vec2 e = vec2(abs(h.x - .02) - .48, h.y - 3.5); e.y -= e.x * .34; float en = .31, gk = .13 * min(1., uGoz) * (1. - pow(min(1., abs(e.x) / en), 1.7)), ey = e.y > 0. ? e.y * 1.9 : -e.y, gz = smoothstep(.03, -.03, ey - gk) * step(abs(e.x), en) * min(1., uGoz * 3.); c = mix(c, KOR * 1.1 + vec3(.5, .34, .2) * smoothstep(.02, -.1, ey - gk), gz); c += KOR * exp(-length(e * vec2(1., 1.7)) * 4.6) * .5 * min(uGoz, 1.6) * dol; a = max(a, gz);
+  vec2 y = abs(p - uPir.xy); c += vec3(1., .96, .92) * uPir.z * (exp(-y.y * 24. - y.x * uPir.w) + exp(-y.x * 24. - y.y * uPir.w * .8) + .6 * exp(-length(y) * 9.)); yaz(c * son, a * son); }`, { uAdam: () => null, uDur: () => new T.Vector4(1, 0, 0, 0), uPir: () => new T.Vector4(0, 0, 0, 3), uGoz: () => 0, uBas: () => 0 });
+// 7: bicagin sagdan sola biraktigi yay, ardindan parlayan kesik. Zarin onunden gecer
 export const savur = perde(8, DUM + EGRI, `
-void main(){ vec2 p = vP; float v = p.y - egri(p.x), t = uT, kt = t - ${KES}, x = clamp((p.x + 6.8) / 12.6, 0., 1.), gec = t - x * .125, ge = .34 * pow(sin(3.1416 * pow(x, .8)), .8) + .001; vec3 c = vec3(0.); float son = smoothstep(0., .03, x) * smoothstep(1., .97, x);
-  float iz = smoothstep(0., .022, gec) * exp(-max(gec, 0.) * 9.) * son, bic = smoothstep(ge, ge * .1, v > 0. ? v * 2.4 : -v * .72); float tel = .6 + .4 * gur(vec3(p.x * .05, v * 1.6, .3)).r * 2.; c += mix(AY, vec3(1.), smoothstep(ge * .5, 0., abs(v))) * bic * iz * tel * 1.1 + AY * exp(-abs(v) * 5.) * iz * .35;
-  if (kt > 0.) { float u = smoothstep(7., 1., abs(p.x)), k = .055 * u * exp(-kt * 5.) + .004; c += mix(AY, vec3(1.), .75) * smoothstep(k, k * .2, abs(v)) * u * exp(-kt * 3.6) * 1.6 + AY * exp(-abs(v) * (3. + kt * 14.)) * u * exp(-kt * 5.5) * .85 + vec3(.8, .94, 1.) * exp(-dot(p, p) * .5) * exp(-kt * 12.) * .7; }
+void main(){ vec2 p = vP; float v = p.y - egri(p.x), kt = uT - ${KES}, x = clamp((5.6 - p.x) / 11.2, 0., 1.), gec = kt + .075 - x * .075, ge = .42 * pow(sin(3.1416 * pow(x, .8)), .8) + .001; vec3 c = vec3(0.); float uc2 = smoothstep(0., .03, x) * smoothstep(1., .97, x);
+  float iz = smoothstep(0., .014, gec) * exp(-max(gec, 0.) * 10.) * uc2, bic = smoothstep(ge, ge * .1, v > 0. ? v * 2.4 : -v * .72); float tel = .6 + .4 * gur(vec3(p.x * .05, v * 1.6, .3)).r * 2.; c += mix(AY, vec3(1.), smoothstep(ge * .5, 0., abs(v))) * bic * iz * tel * 1.2 + AY * exp(-abs(v) * 5.) * iz * .4;
+  if (kt > 0.) { float u = smoothstep(7., 1., abs(p.x)), k = .06 * u * exp(-kt * 4.) + .004; c += mix(vec3(1.), KOR * 1.2, smoothstep(.05, .4, kt)) * smoothstep(k, k * .2, abs(v)) * u * exp(-kt * 4.) * 1.6 + mix(AY, KOR, smoothstep(.02, .25, kt)) * exp(-abs(v) * (3. + kt * 12.)) * u * exp(-kt * 4.5) * .85 + vec3(.8, .94, 1.) * exp(-dot(p, p) * .5) * exp(-kt * 14.) * .6; }
   float P = max(c.r, max(c.g, c.b)); yaz(c, min(1., P * .55)); }`);
 // 7, 1 gelince: yaprakta kivrilan golge lekesi, dumani disari kacar
 export const golge = perde(3, DUM, `

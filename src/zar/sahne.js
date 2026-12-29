@@ -53,13 +53,13 @@ function hesapla(zarlar, R, boy) {
     const w = new C.World({ gravity: new C.Vec3(0, -45, 0), allowSleep: true }), cm = new C.Material(); w.solver.iterations = 14;
     w.addContactMaterial(new C.ContactMaterial(cm, cm, { friction: .25, restitution: .38 }));
     const duvar = (x, z, e) => { const b = new C.Body({ mass: 0, material: cm, shape: new C.Plane(), collisionFilterGroup: 1, collisionFilterMask: 3 }); b.quaternion.setFromEuler(...e); b.position.set(x, 0, z); w.addBody(b); };
-    const X = 6.5, Z = 3.6; duvar(0, 0, [-Math.PI / 2, 0, 0]); duvar(-X, 0, [0, Math.PI / 2, 0]); duvar(X, 0, [0, -Math.PI / 2, 0]); duvar(0, -Z, [0, 0, 0]); duvar(0, Z, [0, Math.PI, 0]);
+    const X = 4.8, Z = 3.6; duvar(0, 0, [-Math.PI / 2, 0, 0]); duvar(-X, 0, [0, Math.PI / 2, 0]); duvar(X, 0, [0, -Math.PI / 2, 0]); duvar(0, -Z, [0, 0, 0]); duvar(0, Z, [0, Math.PI, 0]);
     const sol = R() < .5 ? -1 : 1;
     const govde = zarlar.map((z, i) => {
       const f = bicim(z.b), b = new C.Body({ mass: 1, material: cm, linearDamping: .12, angularDamping: .18, sleepSpeedLimit: .25, sleepTimeLimit: .12 });
       const cp = new C.ConvexPolyhedron({ vertices: f.v.map(p => new C.Vec3(p.x * boy, p.y * boy, p.z * boy)), faces: f.yuz.map(q => q.k) }); cp.collisionFilterGroup = 2; cp.collisionFilterMask = 1; b.addShape(cp);
       const k = new C.Sphere(f.ic * boy * 1.12); k.collisionFilterGroup = 4; k.collisionFilterMask = 4; b.addShape(k); b.collisionFilterGroup = 6; b.collisionFilterMask = 7;
-      b.position.set(sol * (5.2 - (i % 3) * 1.7 * boy), 2 + Math.floor(i / 9) * 2 * boy + R(), ((Math.floor(i / 3) % 3) - 1) * 2 * boy + R() * .5); b.quaternion.setFromEuler(R() * 6.3, R() * 6.3, R() * 6.3);
+      b.position.set(sol * (3.8 - (i % 3) * 1.7 * boy), 2 + Math.floor(i / 9) * 2 * boy + R(), ((Math.floor(i / 3) % 3) - 1) * 2 * boy + R() * .5); b.quaternion.setFromEuler(R() * 6.3, R() * 6.3, R() * 6.3);
       b.velocity.set(-sol * (9 + R() * 7), 1 + R() * 3, (R() - .5) * 8); b.angularVelocity.set((R() - .5) * 26, (R() - .5) * 26, sol * (10 + R() * 14)); w.addBody(b); return b;
     });
     iz = govde.map(() => []); let n = 0;
@@ -82,7 +82,7 @@ function kur3B() {
 }
 const parlak = h => { const c = new T.Color(h); return .3 * c.r + .59 * c.g + .11 * c.b > .35; };
 function zarYap(z, renk, boy) {
-  const f = bicim(z.b), g = new T.Group(), mz = new T.MeshStandardMaterial({ color: renk, roughness: .32, metalness: .12, flatShading: true }), m = new T.Mesh(f.g, mz); m.castShadow = true; g.add(m);
+  const f = bicim(z.b), g = new T.Group(), mz = new T.MeshStandardMaterial({ color: renk, roughness: .5, metalness: .05, flatShading: true }), m = new T.Mesh(f.g, mz); m.castShadow = true; g.add(m);
   const acik = parlak(renk), yz = acik ? '#15131f' : '#ffffff'; g.add(new T.LineSegments(f.kenar, new T.LineBasicMaterial({ color: acik ? 0x222222 : 0xffffff, transparent: true, opacity: .35 })));
   // ust yuze sonucu yaz: sayisini istenenle, karsi yuzu de onun karsisiyla degistir
   const ad = [...f.ad], n = ad.length, degis = (a, b) => { const i = ad.indexOf(a), j = ad.indexOf(b); ad[i] = b; ad[j] = a; }, eski = ad[z.ust]; if (eski !== z.s) { degis(eski, z.s); if (z.b !== 4 && eski + z.s !== n + 1) degis(n + 1 - eski, n + 1 - z.s); }

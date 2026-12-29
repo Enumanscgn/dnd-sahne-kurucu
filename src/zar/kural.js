@@ -12,8 +12,10 @@ export const BECERI = [
 export const ZARLAR = [4, 6, 8, 10, 12, 20, 100];
 const EN_COK_ZAR = 40;
 
+// Secilmemis zar rengi. Eskiden mordu, butun zarlari morartiyordu: o renkle kayitli karakterler de buna doner
+export const KIZIL = '#8e1b16', ESKI_MOR = '#7c5cff';
 export const bosKarakter = () => ({
-  id: crypto.randomUUID().slice(0, 8), ad: '', sv: 1, renk: '#7c5cff', stat: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+  id: crypto.randomUUID().slice(0, 8), ad: '', sv: 1, renk: KIZIL, stat: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
   kur: [], bec: {}, buyu: '', kurEk: 0, iniEk: 0, sans: false, sal: [], ozel: [] });
 export const mod = s => Math.floor(((+s || 10) - 10) / 2);
 export const pb = sv => 2 + Math.floor((Math.max(1, Math.min(20, +sv || 1)) - 1) / 4);
@@ -26,7 +28,7 @@ export function duzelt(h) {
   if (!h || typeof h !== 'object') return null;
   const k = bosKarakter(), dizi = x => Array.isArray(x) ? x : [];
   const r = {
-    id: /^[\w-]{1,40}$/.test(h.id) ? h.id : k.id, ad: yazi(h.ad), sv: tam(h.sv, 1, 1, 20), renk: /^#[0-9a-f]{6}$/i.test(h.renk) ? h.renk : k.renk,
+    id: /^[\w-]{1,40}$/.test(h.id) ? h.id : k.id, ad: yazi(h.ad), sv: tam(h.sv, 1, 1, 20), renk: /^#[0-9a-f]{6}$/i.test(h.renk) && h.renk.toLowerCase() !== ESKI_MOR ? h.renk : k.renk,
     stat: Object.fromEntries(STAT.map(s => [s, tam(h.stat?.[s], 10, 1, 30)])), kur: STAT.filter(s => dizi(h.kur).includes(s)), bec: {},
     buyu: STAT.includes(h.buyu) ? h.buyu : '', kurEk: tam(h.kurEk), iniEk: tam(h.iniEk), sans: !!h.sans,
     sal: dizi(h.sal).slice(0, 12).map(a => ({
@@ -103,7 +105,7 @@ export function at(tarif, k, { yon = 0, ek = '', krit = false } = {}, R = rasgel
       const s = R(x.d), g = Math.max(s, tarif.min || 1), z = { d: x.d, s, y: x.yon }; if (g !== s) z.g = g; zar.push(z); toplam += x.yon * g;
     }
   }
-  const r = { v: 1, id: crypto.randomUUID(), kim: k?.ad || '', renk: k?.renk || '#7c5cff', ne: tarif.ne, alt: tarif.alt || '', tur: tarif.tur, yon: asil ? yon : 0, zar, sabit, toplam, krit, notlar };
+  const r = { v: 1, id: crypto.randomUUID(), kim: k?.ad || '', renk: k?.renk || KIZIL, ne: tarif.ne, alt: tarif.alt || '', tur: tarif.tur, yon: asil ? yon : 0, zar, sabit, toplam, krit, notlar };
   if (tarif.saldiri) r.sal = tarif.krit || 20; if (tarif.olum) r.olum = true;
   return yorumla(r);
 }

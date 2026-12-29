@@ -41,7 +41,7 @@ const zarSekli = d => { const [a, b, y] = SEKIL[d]; return ciziz('svg', { viewBo
 
 // Zar secimi: uc zar herkese, dorduncusu yalniz DM'e. Secince yalniz secenin ekraninda bir deneme atisi oynar
 function tipCiz() { $('tipler').replaceChildren(...Object.entries(ZAR_TIP).filter(([t]) => dm || t !== '4').map(([t, ad]) => el('button', { title: `Atışların herkeste ${ad} ile görünür`, onclick: () => tipSec(+t) }, el('img', { src: `doku/zar-${t}.webp`, alt: '', width: 72, height: 72 }), el('span', {}, ad)))); [...$('tipler').children].forEach((b, i) => b.setAttribute('aria-pressed', String(tipim() === i + 1))); $('tipler').classList.toggle('dort', dm); }
-const tipSec = dene(async t => { ayarla({ tip: t }); tipCiz(); if (!ayar().hizli) await gonder({ ...at(TARIF.serbest(null, '1d20')), kim: 'Deneme', ne: ZAR_TIP[t], gizli: true, deneme: true }); });
+const tipSec = dene(async t => { ayarla({ tip: t }); tipCiz(); if (!ayar().hizli) await gonder({ ...at(TARIF.serbest(null, '1d20')), ...(K() && { renk: K().renk }), kim: 'Deneme', ne: ZAR_TIP[t], gizli: true, deneme: true }); });
 
 function ciz() {
   const L = hepsi(), k = K(); if (!k && sec) { sec = ''; yaz('sec', ''); }

@@ -32,3 +32,8 @@ test('zar, karakter kagidinin ortmedigi yere duser', () => {
   A.deepEqual(bosYer([[4, 340, 1430, 360]], W, H, g, y), [0, 0, W, 340], 'altta genis kagit');
   A.equal(bosYer([[200, 60, 1000, 616]], W, H, g, y), null, 'yer yoksa kagit solar');
 });
+
+test('zar rengi: karaktersiz atış ve eski mor kızıla döner, seçilen renk kalır', () => {
+  const r = k => at(TARIF.serbest(k, '1d20'), k).renk, k = x => duzelt({ id: 'a', ad: 'Deneme', renk: x });
+  A.equal(r(null), '#8e1b16'); A.equal(k('#7C5CFF').renk, '#8e1b16'); A.equal(k(undefined).renk, '#8e1b16'); A.equal(r(k('#2255aa')), '#2255aa');
+});

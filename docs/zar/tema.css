@@ -1,7 +1,7 @@
 /* Panel, defter ve kitabin ortak gorunusu. Kural: kirmizi sayi ve zar isareti = basinca zar atilir, kahverengi sayi = yalniz bilgi */
 @import url(font.css);
 :root{color-scheme:light;--i:#2a180c;--s:#5d432a;--k:#8c1f14;--k2:#6d140b;--c:#2a180c33;--p:#dcc394;--b:Texturina,Georgia,serif;--g:'Manufacturing Consent',Georgia,serif}*{box-sizing:border-box}
-body{--r:#7c5cff;margin:0;font:500 16px/1.25 var(--b);color:var(--i);font-variant-numeric:lining-nums;font-variant-ligatures:none}[hidden]{display:none!important}
+body{--r:#8e1b16;margin:0;font:500 16px/1.25 var(--b);color:var(--i);font-variant-numeric:lining-nums;font-variant-ligatures:none}[hidden]{display:none!important}
 h1{font:400 44px/1.02 var(--g);margin:0;overflow-wrap:anywhere}h1::first-letter,.ad1::first-letter{color:var(--k)}h2{display:flex;align-items:baseline;gap:10px;font:400 26px/1 var(--g);color:var(--k);margin:18px 0 5px}h2>:not(:first-child){margin-left:auto;font:500 14.5px/1.2 var(--b)}h2 .tik{margin-top:0}
 small{color:var(--s);font-size:14px;display:block}p{margin:0 0 12px}em{font-style:normal}
 button,select,input,textarea{font:inherit;color:inherit;border-radius:5px;border:1px solid var(--c);background:none;padding:6px 9px;min-width:0;font-variant-numeric:inherit}button{cursor:pointer;transition:color .15s,background .15s,border-color .15s,transform .1s}button:hover{background:#8c1f1414;border-color:#8c1f1466}button:active{transform:scale(.97)}
